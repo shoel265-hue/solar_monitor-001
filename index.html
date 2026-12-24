@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>태양광 발전 모니터링 시스템 - 영양 천사 99.84kWp</title>
+  <title>태양광 발전 모니터링 시스템  99.84kWp</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
@@ -50,7 +50,7 @@
           </div>
           <div>
             <h1 class="text-lg font-bold tracking-tight">태양광 발전 모니터링</h1>
-            <p class="text-xs text-blue-100">영양 천사 태양광 발전소 99.84kWp · SUNGROW SG110CX</p>
+            <p class="text-xs text-blue-100">영양 WH 태양광 발전소 99.84kWp · SUNGROW SG110CX</p>
           </div>
         </div>
       </div>
@@ -61,8 +61,8 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button id="btn-demo-operator" type="button" class="flex flex-col items-start p-3 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50 transition text-left">
               <span class="text-xs font-semibold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full mb-1.5">발전소 개별 계정</span>
-              <span class="text-sm font-bold text-slate-800">천사 발전소 운영자</span>
-              <span class="text-xs text-slate-500">영양 천사 99.84kWp 전용</span>
+              <span class="text-sm font-bold text-slate-800">WH 발전소 운영자</span>
+              <span class="text-xs text-slate-500">영양 WH 99.84kWp 전용</span>
             </button>
             <button id="btn-demo-admin" type="button" class="flex flex-col items-start p-3 rounded-xl border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 transition text-left">
               <span class="text-xs font-semibold text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-full mb-1.5">통합 관리자 계정</span>
@@ -244,7 +244,7 @@
             <i data-lucide="menu" class="w-5 h-5"></i>
           </button>
           <div class="min-w-0">
-            <h1 id="header-plant-title" class="text-sm sm:text-base font-bold text-slate-800 truncate">경북 영양 / 천사 태양광 발전소 99.84kWp</h1>
+            <h1 id="header-plant-title" class="text-sm sm:text-base font-bold text-slate-800 truncate">경북 영양 / WH 태양광 발전소 99.84kWp</h1>
             <p id="header-date-subtitle" class="text-[11px] font-medium text-slate-500 truncate">기준일자: 2026-12-24 · 인버터: SUNGROW SG110CX</p>
           </div>
         </div>
@@ -356,7 +356,7 @@
     const INITIAL_PLANTS = {
       yycheonsa: {
         id: 'yycheonsa',
-        name: '천사 태양광 발전소',
+        name: 'WH 태양광 발전소',
         region: '경북 영양',
         model: 'SUNGROW SG110CX',
         date: '2026-12-24',
@@ -491,11 +491,11 @@ service cloud.firestore {
 
     const FIRESTORE_SCHEMA_SNIPPET = `{
   "users": {
-    "<uid>": { "email": "op@yycheonsa.kr", "name": "영양 천사 담당자", "role": "operator", "plantIds": ["yycheonsa"] }
+    "<uid>": { "email": "op@yycheonsa.kr", "name": "영양 WH 담당자", "role": "operator", "plantIds": ["yycheonsa"] }
   },
   "plants": {
     "yycheonsa": {
-      "name": "천사 태양광 발전소",
+      "name": "WH 태양광 발전소",
       "region": "경북 영양",
       "model": "SUNGROW SG110CX",
       "date": "2026-12-24",
@@ -2278,9 +2278,9 @@ service cloud.firestore {
         state.user = { uid: 'demo-admin', name: '관리자 (데모)', email: 'admin@demo.local', role: 'admin', plantIds: Object.keys(state.plants) };
         showToast('통합 관리자 모드로 전환되었습니다.', 'success');
       } else {
-        state.user = { uid: 'demo-op', name: '천사 발전소 운영자', email: 'op@yycheonsa.local', role: 'operator', plantIds: ['yycheonsa'] };
+        state.user = { uid: 'demo-op', name: 'WH 발전소 운영자', email: 'op@yycheonsa.local', role: 'operator', plantIds: ['yycheonsa'] };
         state.selectedPlantId = 'yycheonsa';
-        showToast('천사 발전소 전용 운영자 모드로 전환되었습니다.', 'success');
+        showToast('WH 발전소 전용 운영자 모드로 전환되었습니다.', 'success');
       }
       document.getElementById('login-screen')?.classList.add('hidden');
       renderCurrentView();
