@@ -356,6 +356,7 @@
     const INITIAL_PLANTS = {
       yycheonsa: {
         id: 'yycheonsa',
+        sortOrder: 1,
         name: 'WH 태양광 발전소',
         region: '경북 영양',
         model: 'SUNGROW SG110CX',
@@ -569,6 +570,12 @@ service cloud.firestore {
       fbUnsubscribe: null
     };
 
+    function getSortedPlantIds() {
+      const ids = Object.keys(state.plants);
+      ids.forEach((id, i) => { if (state.plants[id].sortOrder == null) state.plants[id].sortOrder = i + 1; });
+      return ids.sort((a, b) => state.plants[a].sortOrder - state.plants[b].sortOrder);
+    }
+
     function persistPlants() {
       try { localStorage.setItem('solar_plants_all_v1', JSON.stringify(state.plants)); } catch (_) {}
     }
@@ -688,9 +695,7 @@ service cloud.firestore {
       if (isAdmin) deskWrap.classList.add('sm:flex');
       mobWrap.classList.toggle('hidden', !isAdmin);
 
-      // WH 발전소(yycheonsa)를 항상 목록 맨 위에 표시
-      const orderedIds = state.user.plantIds.filter(id => state.plants[id])
-        .sort((a, b) => (a === 'yycheonsa' ? -1 : b === 'yycheonsa' ? 1 : 0));
+      const orderedIds = getSortedPlantIds().filter(id => state.user.plantIds.includes(id));
       const optionsHtml = orderedIds
         .map(id => `<option value="${id}" ${id === state.selectedPlantId ? 'selected' : ''}>${state.plants[id].name} (${state.plants[id].capacityKwp}kWp)</option>`).join('');
       document.getElementById('plant-switcher').innerHTML = optionsHtml;
@@ -1341,8 +1346,8 @@ service cloud.firestore {
           <div class="flex flex-wrap items-center justify-between gap-2"><div class="inline-flex items-center px-3 py-1 rounded-md bg-indigo-900 text-white text-xs font-bold">발전소 추가 / 관리</div><span class="text-xs text-slate-500">총 ${Object.keys(state.plants).length}개 발전소 등록됨</span></div>
           <div class="overflow-x-auto border border-slate-200 rounded-xl">
             <table class="w-full text-xs text-left whitespace-nowrap tabular-nums">
-              <thead class="bg-slate-50 text-slate-600 border-b border-slate-200"><tr><th class="px-3 py-2">발전소명</th><th class="px-3 py-2">지역</th><th class="px-3 py-2">인버터명</th><th class="px-3 py-2 text-right">용량(kWp)</th><th class="px-3 py-2 text-right">단가(원)</th><th class="px-3 py-2 text-center">관리</th></tr></thead>
-              <tbody class="divide-y divide-slate-100">${Object.values(state.plants).map(pl => `<tr class="${pl.id === state.selectedPlantId ? 'bg-blue-50/50' : 'hover:bg-slate-50'}"><td class="px-3 py-2 font-bold text-slate-800">${pl.name} ${pl.id === state.selectedPlantId ? '<span class="ml-1 text-[10px] font-semibold bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-full">선택됨</span>' : ''}</td><td class="px-3 py-2 text-slate-600">${pl.region}</td><td class="px-3 py-2 text-slate-700">${pl.model}</td><td class="px-3 py-2 text-right">${pl.capacityKwp}</td><td class="px-3 py-2 text-right">${fmtNum(pl.contractUnitPrice)}</td><td class="px-3 py-2 text-center space-x-2"><button data-select-plant="${pl.id}" type="button" class="text-blue-600 font-semibold hover:underline">선택</button><button data-delete-plant="${pl.id}" type="button" class="text-rose-600 font-semibold hover:underline">삭제</button></td></tr>`).join('')}</tbody>
+              <thead class="bg-slate-50 text-slate-600 border-b border-slate-200"><tr><th class="px-3 py-2 text-center">순번</th><th class="px-3 py-2">발전소명</th><th class="px-3 py-2">지역</th><th class="px-3 py-2">인버터명</th><th class="px-3 py-2 text-right">용량(kWp)</th><th class="px-3 py-2 text-right">단가(원)</th><th class="px-3 py-2 text-center">관리</th></tr></thead>
+              <tbody class="divide-y divide-slate-100">${getSortedPlantIds().map(id => state.plants[id]).map(pl => `<tr class="${pl.id === state.selectedPlantId ? 'bg-blue-50/50' : 'hover:bg-slate-50'}"><td class="px-3 py-2 text-center"><input type="number" min="1" step="1" data-order-plant="${pl.id}" value="${pl.sortOrder}" class="w-16 px-2 py-1 text-xs text-center border border-slate-300 rounded-lg" /></td><td class="px-3 py-2 font-bold text-slate-800">${pl.name} ${pl.id === state.selectedPlantId ? '<span class="ml-1 text-[10px] font-semibold bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-full">선택됨</span>' : ''}</td><td class="px-3 py-2 text-slate-600">${pl.region}</td><td class="px-3 py-2 text-slate-700">${pl.model}</td><td class="px-3 py-2 text-right">${pl.capacityKwp}</td><td class="px-3 py-2 text-right">${fmtNum(pl.contractUnitPrice)}</td><td class="px-3 py-2 text-center space-x-2"><button data-select-plant="${pl.id}" type="button" class="text-blue-600 font-semibold hover:underline">선택</button><button data-delete-plant="${pl.id}" type="button" class="text-rose-600 font-semibold hover:underline">삭제</button></td></tr>`).join('')}</tbody>
             </table>
           </div>
           <div class="border-t border-slate-100 pt-4 space-y-3">
@@ -1410,9 +1415,10 @@ service cloud.firestore {
         const unitPrice = !Number.isNaN(price) && price >= 0 ? price : 165;
         if (!name) { showToast('새 발전소명을 입력해 주세요.', 'warning'); return; }
         const newId = `plant_${Date.now()}`;
+        const nextOrder = Math.max(0, ...Object.values(state.plants).map(pl => pl.sortOrder || 0)) + 1;
         const scale = cap / 99.84;
         state.plants[newId] = {
-          id: newId, name, region, model, date: state.filterDate, capacityKwp: cap, commStatus: '통신중',
+          id: newId, name, region, model, sortOrder: nextOrder, date: state.filterDate, capacityKwp: cap, commStatus: '통신중',
           currentOutputKw: 0.0, gaugeOutputMaxKw: Math.max(10, Math.round(cap)), todayEnergyKwh: 0,
           gaugeTodayMaxKwh: Math.round(400 * scale), targetGenHours: 3.4, contractUnitPrice: unitPrice,
           todayHours: 0.0, yesterdayEnergyKwh: 0, yesterdayHours: 0.0, cumulativeMwh: 0.0, isPrimaryGrounded: false,
@@ -1437,6 +1443,18 @@ service cloud.firestore {
         renderSettingView(container);
         showToast(`'${name}' 발전소가 추가되어 선택되었습니다.`, 'success');
       });
+
+      container.querySelectorAll('[data-order-plant]').forEach(input => input.addEventListener('change', () => {
+        const id = input.dataset.orderPlant;
+        const n = parseInt(input.value, 10);
+        if (!(n >= 1)) { showToast('순번은 1 이상의 숫자로 입력해 주세요.', 'warning'); renderSettingView(container); return; }
+        state.plants[id].sortOrder = n;
+        persistPlants();
+        savePlantToFirestore({ id, sortOrder: n }).catch(err => showToast(`Firestore 저장 실패: ${err.message}`, 'error'));
+        syncChrome();
+        renderSettingView(container);
+        showToast('순번이 변경되었습니다.', 'success');
+      }));
 
       container.querySelectorAll('[data-select-plant]').forEach(btn => btn.addEventListener('click', () => {
         state.selectedPlantId = btn.dataset.selectPlant;
