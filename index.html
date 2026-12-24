@@ -295,7 +295,16 @@
     // =========================================================================
     const ADMIN_PIN = '1234';
     const SAVED_PIN_KEY = 'solar_saved_pin_v1';
-    const DEFAULT_FB_CONFIG = null;
+    const DEFAULT_FB_CONFIG = {
+      apiKey: "AIzaSyBx1OwHxW5nPVLr0PIJu7C2_WpzS1utBzM",
+      authDomain: "solar-monitor-001.firebaseapp.com",
+      databaseURL: "https://solar-monitor-001-default-rtdb.firebaseio.com",
+      projectId: "solar-monitor-001",
+      storageBucket: "solar-monitor-001.firebasestorage.app",
+      messagingSenderId: "138740587706",
+      appId: "1:138740587706:web:e45e64ee4d70fbcd397683",
+      measurementId: "G-66VGVHRZ5S"
+    };
 
     const SG110CX_HOURLY_REPORT = [
       { ts: '12-24 08:00', mppt: [[709.8,0.8],[693.8,1.0],[641.5,0.4],[701.4,1.0],[722.2,0.8],[191.6,0],[698.2,0.9],[701.0,1.0],[189.8,0]], rs: [218.4,6.7], st: [218.4,6.8], tr: [217.6,6.8], hz: 60.0, pf: 100.0, temp: 8.0, kw: 4.0, cum: 578115 },
@@ -679,7 +688,10 @@ service cloud.firestore {
       if (isAdmin) deskWrap.classList.add('sm:flex');
       mobWrap.classList.toggle('hidden', !isAdmin);
 
-      const optionsHtml = state.user.plantIds.filter(id => state.plants[id])
+      // WH 발전소(yycheonsa)를 항상 목록 맨 위에 표시
+      const orderedIds = state.user.plantIds.filter(id => state.plants[id])
+        .sort((a, b) => (a === 'yycheonsa' ? -1 : b === 'yycheonsa' ? 1 : 0));
+      const optionsHtml = orderedIds
         .map(id => `<option value="${id}" ${id === state.selectedPlantId ? 'selected' : ''}>${state.plants[id].name} (${state.plants[id].capacityKwp}kWp)</option>`).join('');
       document.getElementById('plant-switcher').innerHTML = optionsHtml;
       document.getElementById('plant-switcher-mobile').innerHTML = optionsHtml;
@@ -1382,6 +1394,7 @@ service cloud.firestore {
           targetGenHours: p.targetGenHours, contractUnitPrice: p.contractUnitPrice
         }).then(ok => {
           if (ok) showToast('환경설정이 Firestore에 저장되었습니다.', 'success');
+          else showToast('Firestore 미연결 상태입니다. 전체 관리자로 로그인해야 클라우드에 저장됩니다.', 'warning');
         }).catch(err => showToast(`Firestore 저장 실패: ${err.message}`, 'error'));
         syncChrome();
         renderSettingView(container);
@@ -1414,7 +1427,9 @@ service cloud.firestore {
         if (!state.user.plantIds.includes(newId)) state.user.plantIds.push(newId);
         state.selectedPlantId = newId;
         persistPlants();
-        savePlantToFirestore(state.plants[newId]).catch(() => {});
+        savePlantToFirestore(state.plants[newId]).then(ok => {
+          if (!ok) showToast('Firestore 미연결: 이 브라우저에만 저장되었습니다.', 'warning');
+        }).catch(err => showToast(`Firestore 저장 실패: ${err.message}`, 'error'));
         syncChrome();
         renderSettingView(container);
         showToast(`'${name}' 발전소가 추가되어 선택되었습니다.`, 'success');
@@ -1558,7 +1573,7 @@ service cloud.firestore {
         return;
       }
       try {
-        const [{ initializeApp, getApps }, { getFirestore, collection, getDocs }] = await Promise.all([
+        const [{ initializeApp, getApps }, { getFirestore, collection, getDocs, doc, setDoc }] = await Promise.all([
           import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
           import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js')
         ]);
@@ -1572,15 +1587,26 @@ service cloud.firestore {
           state.plants[d.id] = { ...INITIAL_PLANTS.yycheonsa, ...state.plants[d.id], ...d.data(), id: d.id };
           loadedIds.push(d.id);
         });
+        // WH 발전소(yycheonsa)는 항상 목록에 남기고, Firestore에 없으면 한 번 만들어 둡니다.
+        if (!state.plants.yycheonsa) state.plants.yycheonsa = { ...INITIAL_PLANTS.yycheonsa };
+        if (!loadedIds.includes('yycheonsa')) {
+          try {
+            const { id, ...seed } = state.plants.yycheonsa;
+            await setDoc(doc(db, 'plants', 'yycheonsa'), seed, { merge: true });
+            loadedIds.push('yycheonsa');
+          } catch (seedErr) { console.warn('yycheonsa 초기 저장 실패', seedErr); }
+        }
+        // Firestore에 있는 발전소 + 이 브라우저에 있던 발전소를 모두 목록에 표시
+        const allIds = [...new Set([...loadedIds, ...Object.keys(state.plants)])];
         state.mode = 'firebase';
         state.user = {
           uid: 'pin-admin',
           name: '전체 관리자',
           email: '',
           role: 'admin',
-          plantIds: loadedIds.length ? loadedIds : Object.keys(state.plants)
+          plantIds: allIds
         };
-        if (!state.plants[state.selectedPlantId]) state.selectedPlantId = state.user.plantIds[0];
+        if (!state.plants[state.selectedPlantId]) state.selectedPlantId = allIds[0];
         await subscribeSelectedPlant();
         document.getElementById('login-screen')?.classList.add('hidden');
         showToast('전체 관리자 입장 및 Firestore 실시간 연동 완료', 'success');
@@ -1629,7 +1655,7 @@ service cloud.firestore {
           if (!parsed.apiKey || !parsed.projectId) throw new Error('apiKey, projectId가 필요합니다.');
           state.fbConfig = parsed;
           try { localStorage.setItem('solar_fb_config', JSON.stringify(parsed)); } catch (_) {}
-          closeFbModal(); syncChrome(); showToast('Firebase 설정이 저장되었습니다.', 'success');
+          closeFbModal(); syncChrome(); showToast('Firebase 설정이 저장되었습니다. 다시 로그인하면 연결됩니다.', 'success');
         } catch (err) { showToast(`JSON 형식 오류: ${err.message}`, 'error'); }
       });
       document.getElementById('btn-clear-fb-config')?.addEventListener('click', () => {
