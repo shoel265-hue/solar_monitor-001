@@ -582,7 +582,12 @@ service cloud.firestore {
 
     try {
       const savedCfg = localStorage.getItem('solar_fb_config');
-      if (savedCfg) state.fbConfig = JSON.parse(savedCfg);
+      if (DEFAULT_FB_CONFIG) {
+        // 코드에 고정된 설정이 있으면 항상 우선, 예전에 저장된 설정은 제거
+        localStorage.removeItem('solar_fb_config');
+      } else if (savedCfg) {
+        state.fbConfig = JSON.parse(savedCfg);
+      }
       const savedAll = localStorage.getItem('solar_plants_all_v1');
       if (savedAll) {
         const parsed = JSON.parse(savedAll);
@@ -1399,7 +1404,7 @@ service cloud.firestore {
           targetGenHours: p.targetGenHours, contractUnitPrice: p.contractUnitPrice
         }).then(ok => {
           if (ok) showToast('환경설정이 Firestore에 저장되었습니다.', 'success');
-          else showToast('Firestore 미연결 상태입니다. 전체 관리자로 로그인해야 클라우드에 저장됩니다.', 'warning');
+          else showToast('Firestore 미연결: 이 브라우저에 저장되었고, 로그인하면 자동으로 동기화됩니다.', 'warning');
         }).catch(err => showToast(`Firestore 저장 실패: ${err.message}`, 'error'));
         syncChrome();
         renderSettingView(container);
@@ -1437,7 +1442,7 @@ service cloud.firestore {
         const { invReport, jbReport, ...newPlantDoc } = state.plants[newId];
         savePlantToFirestore(newPlantDoc).then(ok => {
           if (ok) { subscribeSelectedPlant(); showToast('Firestore에 발전소가 저장되었습니다.', 'success'); }
-          else showToast('Firestore 미연결: 이 브라우저에만 저장되었습니다.', 'warning');
+          else showToast('Firestore 미연결: 이 브라우저에 저장되었고, 로그인하면 자동으로 동기화됩니다.', 'warning');
         }).catch(err => { console.error('Firestore 저장 오류', err); showToast(`Firestore 저장 실패: ${err.message}`, 'error'); });
         syncChrome();
         renderSettingView(container);
@@ -1464,17 +1469,37 @@ service cloud.firestore {
         showToast(`'${getActivePlant().name}' 발전소가 선택되었습니다.`, 'info');
       }));
 
-      container.querySelectorAll('[data-delete-plant]').forEach(btn => btn.addEventListener('click', () => {
+      container.querySelectorAll('[data-delete-plant]').forEach(btn => btn.addEventListener('click', async () => {
         const id = btn.dataset.deletePlant;
         if (Object.keys(state.plants).length <= 1) { showToast('최소 1개의 발전소는 유지해야 합니다.', 'warning'); return; }
         const delName = state.plants[id]?.name || id;
+
+        // 연결되어 있으면 Firestore 삭제를 먼저 하고, 성공했을 때만 화면에서 지웁니다.
+        let syncedToFirestore = false;
+        if (isFbConnected()) {
+          try {
+            await deletePlantFromFirestore(id);
+            syncedToFirestore = true;
+          } catch (err) {
+            console.error('Firestore 삭제 오류', id, err);
+            showToast(`Firestore 삭제 실패: ${err.message} (목록에서 지우지 않았습니다)`, 'error');
+            return;
+          }
+        } else {
+          markPendingDelete(id);
+        }
+
         delete state.plants[id];
         state.user.plantIds = state.user.plantIds.filter(pid => pid !== id);
-        if (state.selectedPlantId === id) state.selectedPlantId = Object.keys(state.plants)[0];
+        if (state.selectedPlantId === id) {
+          state.selectedPlantId = getSortedPlantIds()[0];
+          subscribeSelectedPlant();
+        }
         persistPlants();
         syncChrome();
         renderSettingView(container);
-        showToast(`'${delName}' 발전소가 삭제되었습니다.`, 'info');
+        if (syncedToFirestore) showToast(`'${delName}' 발전소가 Firestore에서 삭제되었습니다.`, 'success');
+        else showToast(`'${delName}' 삭제됨 · Firestore 미연결: 로그인하면 Firestore에서도 삭제됩니다.`, 'warning');
       }));
       document.getElementById('btn-open-fb-modal-settings')?.addEventListener('click', openFbModal);
       document.getElementById('btn-copy-rules')?.addEventListener('click', () => copyText(FIRESTORE_RULES_SNIPPET, 'firestore.rules가 복사되었습니다.'));
@@ -1572,16 +1597,95 @@ service cloud.firestore {
     }
     function closeFbModal() { document.getElementById('fb-modal')?.classList.add('hidden'); }
 
-    async function subscribeSelectedPlant() {
-      if (state.mode !== 'firebase' || !state.db) return;
-      const { doc, onSnapshot } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
-      if (state.fbUnsubscribe) state.fbUnsubscribe();
-      state.fbUnsubscribe = onSnapshot(doc(state.db, 'plants', state.selectedPlantId), (pSnap) => {
-        if (pSnap.exists()) {
-          state.plants[state.selectedPlantId] = { ...INITIAL_PLANTS.yycheonsa, ...state.plants[state.selectedPlantId], ...pSnap.data(), id: state.selectedPlantId };
-          renderCurrentView();
-        }
+    // =========================================================================
+    // Firestore 동기화
+    // - Firestore가 기준(원본)입니다. 로그인하면 Firestore 목록으로 화면을 다시 만듭니다.
+    // - Firestore에 연결되지 않은 상태에서 한 변경은 '대기열'에 쌓였다가 다음 로그인 때 올라갑니다.
+    // =========================================================================
+    const PENDING_SYNC_KEY = 'solar_pending_sync_v1';
+    const FS_MODULE = 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+
+    function loadPending() {
+      try {
+        const v = JSON.parse(localStorage.getItem(PENDING_SYNC_KEY) || 'null');
+        return { upsert: (v && v.upsert) || [], delete: (v && v.delete) || [] };
+      } catch (_) { return { upsert: [], delete: [] }; }
+    }
+    function savePending(pending) {
+      try { localStorage.setItem(PENDING_SYNC_KEY, JSON.stringify(pending)); } catch (_) {}
+    }
+    function markPendingUpsert(id) {
+      const p = loadPending();
+      p.delete = p.delete.filter(x => x !== id);
+      if (!p.upsert.includes(id)) p.upsert.push(id);
+      savePending(p);
+    }
+    function markPendingDelete(id) {
+      const p = loadPending();
+      p.upsert = p.upsert.filter(x => x !== id);
+      if (!p.delete.includes(id)) p.delete.push(id);
+      savePending(p);
+    }
+    function clearPending(kind, id) {
+      const p = loadPending();
+      p[kind] = p[kind].filter(x => x !== id);
+      savePending(p);
+    }
+    function isFbConnected() { return state.mode === 'firebase' && !!state.db; }
+
+    // Firestore에 올릴 발전소 데이터 (배열 안의 배열이 있는 시간별 테이블은 제외)
+    function plantDocOf(id) {
+      const { id: _id, invReport, jbReport, ...rest } = state.plants[id];
+      return rest;
+    }
+
+    // 대기 중인 변경을 Firestore에 반영 (로그인 직후 호출). 실패 건수를 돌려줍니다.
+    async function flushPendingSync(db) {
+      const { doc, setDoc, deleteDoc } = await import(FS_MODULE);
+      const pending = loadPending();
+      let failed = 0;
+      for (const id of pending.delete) {
+        try { await deleteDoc(doc(db, 'plants', id)); clearPending('delete', id); }
+        catch (e) { failed++; console.warn('삭제 동기화 실패', id, e); }
+      }
+      for (const id of pending.upsert) {
+        if (!state.plants[id]) { clearPending('upsert', id); continue; }
+        try { await setDoc(doc(db, 'plants', id), plantDocOf(id), { merge: true }); clearPending('upsert', id); }
+        catch (e) { failed++; console.warn('저장 동기화 실패', id, e); }
+      }
+      return failed;
+    }
+
+    // Firestore 목록을 화면 데이터의 기준으로 삼습니다.
+    function applyPlantSnapshot(snap) {
+      const pending = loadPending();
+      const next = {};
+      snap.forEach(d => {
+        const prev = state.plants[d.id] || {};
+        const base = d.id === 'yycheonsa' ? INITIAL_PLANTS.yycheonsa : {};
+        next[d.id] = { ...base, ...prev, ...d.data(), id: d.id };
       });
+      // 아직 올리지 못한 로컬 변경은 목록에 유지
+      pending.upsert.forEach(id => { if (!next[id] && state.plants[id]) next[id] = state.plants[id]; });
+      // 삭제 대기 중인 발전소는 목록에서 제외
+      pending.delete.forEach(id => { delete next[id]; });
+      if (!Object.keys(next).length) next.yycheonsa = { ...INITIAL_PLANTS.yycheonsa };
+      state.plants = next;
+      state.user.plantIds = Object.keys(next);
+      if (!next[state.selectedPlantId]) state.selectedPlantId = getSortedPlantIds()[0];
+      persistPlants();
+      syncChrome();
+      renderCurrentView();
+    }
+
+    // 전체 발전소 목록을 실시간으로 구독 (다른 기기의 변경도 반영)
+    async function subscribeSelectedPlant() {
+      if (!isFbConnected() || state.fbUnsubscribe) return;
+      state.fbUnsubscribe = () => {}; // 중복 구독 방지
+      const { collection, onSnapshot } = await import(FS_MODULE);
+      state.fbUnsubscribe = onSnapshot(collection(state.db, 'plants'),
+        snap => applyPlantSnapshot(snap),
+        err => showToast(`실시간 연결 오류: ${err.message}`, 'error'));
     }
 
     async function connectFirestoreWithPin() {
@@ -1594,56 +1698,60 @@ service cloud.firestore {
         return;
       }
       try {
-        const [{ initializeApp, getApps }, { getFirestore, collection, getDocs, doc, setDoc }] = await Promise.all([
+        const [{ initializeApp, getApps }, { getFirestore, collection, getDocs }] = await Promise.all([
           import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
-          import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js')
+          import(FS_MODULE)
         ]);
         const app = getApps().length ? getApps()[0] : initializeApp(state.fbConfig);
         const db = getFirestore(app);
         state.db = db;
 
-        const snap = await getDocs(collection(db, 'plants'));
-        const loadedIds = [];
-        snap.forEach(d => {
-          state.plants[d.id] = { ...INITIAL_PLANTS.yycheonsa, ...state.plants[d.id], ...d.data(), id: d.id };
-          loadedIds.push(d.id);
-        });
-        // WH 발전소(yycheonsa)는 항상 목록에 남기고, Firestore에 없으면 한 번 만들어 둡니다.
-        if (!state.plants.yycheonsa) state.plants.yycheonsa = { ...INITIAL_PLANTS.yycheonsa };
-        if (!loadedIds.includes('yycheonsa')) {
-          try {
-            const { id, invReport, jbReport, ...seed } = state.plants.yycheonsa;
-            await setDoc(doc(db, 'plants', 'yycheonsa'), seed, { merge: true });
-            loadedIds.push('yycheonsa');
-          } catch (seedErr) { console.warn('yycheonsa 초기 저장 실패', seedErr); }
+        if (state.fbUnsubscribe) { state.fbUnsubscribe(); state.fbUnsubscribe = null; }
+        // 1) 오프라인 중 쌓인 변경을 먼저 올림  2) Firestore 목록으로 화면 구성
+        const failed = await flushPendingSync(db);
+        let snap = await getDocs(collection(db, 'plants'));
+        let hasWH = false;
+        snap.forEach(d => { if (d.id === 'yycheonsa') hasWH = true; });
+        if (!hasWH) {
+          // WH 발전소 문서가 없으면 기본값(숫자·문자 필드만)으로 한 번 만들어 둡니다
+          const { doc, setDoc } = await import(FS_MODULE);
+          const seed = Object.fromEntries(Object.entries(INITIAL_PLANTS.yycheonsa).filter(([k, v]) => k !== 'id' && !Array.isArray(v)));
+          await setDoc(doc(db, 'plants', 'yycheonsa'), seed, { merge: true });
+          snap = await getDocs(collection(db, 'plants'));
         }
-        // Firestore에 있는 발전소 + 이 브라우저에 있던 발전소를 모두 목록에 표시
-        const allIds = [...new Set([...loadedIds, ...Object.keys(state.plants)])];
         state.mode = 'firebase';
-        state.user = {
-          uid: 'pin-admin',
-          name: '전체 관리자',
-          email: '',
-          role: 'admin',
-          plantIds: allIds
-        };
-        if (!state.plants[state.selectedPlantId]) state.selectedPlantId = allIds[0];
+        state.user = { uid: 'pin-admin', name: '전체 관리자', email: '', role: 'admin', plantIds: [] };
+        applyPlantSnapshot(snap);
         await subscribeSelectedPlant();
         document.getElementById('login-screen')?.classList.add('hidden');
-        showToast('전체 관리자 입장 및 Firestore 실시간 연동 완료', 'success');
+        if (failed) showToast(`연결 완료 · 동기화 실패 ${failed}건 (다음 로그인 때 재시도)`, 'warning');
+        else showToast('전체 관리자 입장 및 Firestore 실시간 연동 완료', 'success');
         renderCurrentView();
       } catch (err) {
         showToast(`Firestore 연결 오류: ${err.message || '설정을 확인해 주세요.'}`, 'error');
       }
     }
 
+    async function deletePlantFromFirestore(id) {
+      if (!isFbConnected()) { markPendingDelete(id); return false; }
+      const { doc, deleteDoc } = await import(FS_MODULE);
+      await deleteDoc(doc(state.db, 'plants', id));
+      clearPending('upsert', id);
+      clearPending('delete', id);
+      return true;
+    }
+
     async function savePlantToFirestore(patch) {
-      if (state.mode !== 'firebase' || !state.db) return false;
-      const { doc, setDoc } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
-      const clean = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
-      const docId = patch.id || state.selectedPlantId;
-      const { id, ...data } = clean;
-      await setDoc(doc(state.db, 'plants', docId), data, { merge: true });
+      const id = patch.id || state.selectedPlantId;
+      if (!isFbConnected()) { markPendingUpsert(id); return false; }
+      const { doc, setDoc } = await import(FS_MODULE);
+      // 대기 중인 변경이 있으면 전체 데이터를, 없으면 바뀐 항목만 저장
+      const hasPending = loadPending().upsert.includes(id) && state.plants[id];
+      const body = hasPending
+        ? plantDocOf(id)
+        : Object.fromEntries(Object.entries(patch).filter(([k, v]) => v !== undefined && k !== 'id'));
+      await setDoc(doc(state.db, 'plants', id), body, { merge: true });
+      clearPending('upsert', id);
       return true;
     }
 
@@ -1673,6 +1781,7 @@ service cloud.firestore {
       document.getElementById('btn-open-fb-from-login')?.addEventListener('click', openFbModal);
       document.getElementById('btn-close-fb-modal')?.addEventListener('click', closeFbModal);
       document.getElementById('btn-save-fb-config')?.addEventListener('click', () => {
+        if (DEFAULT_FB_CONFIG) { showToast('이 파일에는 Firebase 설정이 고정되어 있습니다. 변경은 코드의 DEFAULT_FB_CONFIG에서 해 주세요.', 'warning'); return; }
         try {
           const parsed = JSON.parse(document.getElementById('fb-config-input').value.trim());
           if (!parsed.apiKey || !parsed.projectId) throw new Error('apiKey, projectId가 필요합니다.');
