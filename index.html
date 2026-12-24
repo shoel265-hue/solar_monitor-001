@@ -1427,9 +1427,12 @@ service cloud.firestore {
         if (!state.user.plantIds.includes(newId)) state.user.plantIds.push(newId);
         state.selectedPlantId = newId;
         persistPlants();
-        savePlantToFirestore(state.plants[newId]).then(ok => {
-          if (!ok) showToast('Firestore 미연결: 이 브라우저에만 저장되었습니다.', 'warning');
-        }).catch(err => showToast(`Firestore 저장 실패: ${err.message}`, 'error'));
+        // invReport/jbReport는 배열 안의 배열(mppt 등)을 담고 있어 Firestore에 저장할 수 없으므로 제외
+        const { invReport, jbReport, ...newPlantDoc } = state.plants[newId];
+        savePlantToFirestore(newPlantDoc).then(ok => {
+          if (ok) { subscribeSelectedPlant(); showToast('Firestore에 발전소가 저장되었습니다.', 'success'); }
+          else showToast('Firestore 미연결: 이 브라우저에만 저장되었습니다.', 'warning');
+        }).catch(err => { console.error('Firestore 저장 오류', err); showToast(`Firestore 저장 실패: ${err.message}`, 'error'); });
         syncChrome();
         renderSettingView(container);
         showToast(`'${name}' 발전소가 추가되어 선택되었습니다.`, 'success');
@@ -1591,7 +1594,7 @@ service cloud.firestore {
         if (!state.plants.yycheonsa) state.plants.yycheonsa = { ...INITIAL_PLANTS.yycheonsa };
         if (!loadedIds.includes('yycheonsa')) {
           try {
-            const { id, ...seed } = state.plants.yycheonsa;
+            const { id, invReport, jbReport, ...seed } = state.plants.yycheonsa;
             await setDoc(doc(db, 'plants', 'yycheonsa'), seed, { merge: true });
             loadedIds.push('yycheonsa');
           } catch (seedErr) { console.warn('yycheonsa 초기 저장 실패', seedErr); }
@@ -1620,7 +1623,9 @@ service cloud.firestore {
       if (state.mode !== 'firebase' || !state.db) return false;
       const { doc, setDoc } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
       const clean = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
-      await setDoc(doc(state.db, 'plants', state.selectedPlantId), clean, { merge: true });
+      const docId = patch.id || state.selectedPlantId;
+      const { id, ...data } = clean;
+      await setDoc(doc(state.db, 'plants', docId), data, { merge: true });
       return true;
     }
 
