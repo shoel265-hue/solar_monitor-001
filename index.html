@@ -40,8 +40,8 @@
   <!-- Toast Container -->
   <div id="toast-container" class="fixed bottom-20 lg:bottom-6 right-4 left-4 sm:left-auto z-50 flex flex-col gap-2 pointer-events-none no-print"></div>
 
-  <!-- Login Screen Overlay -->
-  <div id="login-screen" class="fixed inset-0 z-40 bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 flex items-center justify-center p-4 overflow-y-auto hidden no-print">
+  <!-- Login Screen Overlay (전체 관리자 · 4자리 비밀번호 + 비밀번호 저장 + Firestore 연동) -->
+  <div id="login-screen" class="fixed inset-0 z-40 bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 flex items-center justify-center p-4 overflow-y-auto no-print">
     <div class="w-full max-w-md bg-white rounded-2xl shadow-2xl overflow-hidden my-auto">
       <div class="bg-gradient-to-r from-blue-700 to-indigo-700 px-6 py-7 text-white">
         <div class="flex items-center gap-3 mb-2">
@@ -56,43 +56,32 @@
       </div>
 
       <div class="p-6 space-y-5">
-        <div>
-          <p class="text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2.5">빠른 체험 (데모 모드)</p>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <button id="btn-demo-operator" type="button" class="flex flex-col items-start p-3 rounded-xl border border-slate-200 hover:border-blue-500 hover:bg-blue-50 transition text-left">
-              <span class="text-xs font-semibold text-blue-700 bg-blue-100 px-2 py-0.5 rounded-full mb-1.5">발전소 개별 계정</span>
-              <span class="text-sm font-bold text-slate-800">WH 발전소 운영자</span>
-              <span class="text-xs text-slate-500">영양 WH 99.84kWp 전용</span>
-            </button>
-            <button id="btn-demo-admin" type="button" class="flex flex-col items-start p-3 rounded-xl border border-slate-200 hover:border-indigo-500 hover:bg-indigo-50 transition text-left">
-              <span class="text-xs font-semibold text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-full mb-1.5">통합 관리자 계정</span>
-              <span class="text-sm font-bold text-slate-800">전체 관리자</span>
-              <span class="text-xs text-slate-500">발전소 전환 및 전체 관리</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="relative flex items-center py-1">
-          <div class="flex-grow border-t border-slate-200"></div>
-          <span class="flex-shrink mx-3 text-xs text-slate-400 font-medium">또는 Firebase Auth 로그인</span>
-          <div class="flex-grow border-t border-slate-200"></div>
-        </div>
+        <button id="btn-select-admin-card" type="button" class="w-full flex flex-col items-start p-4 rounded-2xl border-2 border-indigo-200 bg-indigo-50/40 hover:border-indigo-500 hover:bg-indigo-50 transition text-left">
+          <span class="text-xs font-semibold text-indigo-700 bg-indigo-100 px-2.5 py-0.5 rounded-full mb-2">통합 관리자 계정</span>
+          <span class="text-base font-bold text-slate-800">전체 관리자</span>
+          <span class="text-xs text-slate-500 mt-0.5">발전소 전환 및 전체 관리 · 4자리 비밀번호 입력</span>
+        </button>
 
         <form id="firebase-login-form" class="space-y-3">
           <div>
-            <label for="login-email" class="block text-xs font-semibold text-slate-600 mb-1">이메일</label>
-            <input id="login-email" type="email" autocomplete="email" placeholder="user@example.com" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            <label for="login-pin" class="block text-xs font-semibold text-slate-600 mb-1">비밀번호 (4자리 숫자)</label>
+            <input id="login-pin" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" autocomplete="off" placeholder="••••" class="w-full px-3.5 py-2.5 text-center text-xl tracking-[0.5em] font-bold border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
           </div>
-          <div>
-            <label for="login-password" class="block text-xs font-semibold text-slate-600 mb-1">비밀번호</label>
-            <input id="login-password" type="password" autocomplete="current-password" placeholder="••••••••" class="w-full px-3.5 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500" />
+
+          <div class="flex items-center justify-between pt-0.5">
+            <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer select-none">
+              <input id="chk-save-pin" type="checkbox" class="w-4 h-4 rounded border-slate-300 text-blue-600 focus:ring-blue-500" />
+              <span>비밀번호 저장</span>
+            </label>
+            <button id="btn-open-fb-from-login" type="button" class="text-xs text-blue-600 font-semibold hover:underline">Firebase 설정 열기</button>
           </div>
-          <div class="flex items-center justify-between text-xs text-slate-500">
+
+          <div class="text-xs text-slate-500">
             <span id="fb-login-status-text">Firebase Config 미설정</span>
-            <button id="btn-open-fb-from-login" type="button" class="text-blue-600 font-semibold hover:underline">Firebase 설정 열기</button>
           </div>
+
           <button type="submit" class="w-full py-2.5 px-4 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-xl shadow-sm transition">
-            Firebase 계정으로 로그인
+            전체 관리자 입장 (Firestore 연동)
           </button>
         </form>
       </div>
@@ -224,8 +213,8 @@
       <div class="p-3 border-t border-slate-100">
         <div class="bg-slate-50 rounded-xl p-3 flex items-center justify-between gap-2">
           <div class="min-w-0">
-            <div id="sidebar-user-role" class="text-[11px] font-semibold text-indigo-600">권한 : 관리자</div>
-            <div id="sidebar-user-name" class="text-xs font-bold text-slate-700 truncate">관리자 (데모)</div>
+            <div id="sidebar-user-role" class="text-[11px] font-semibold text-indigo-600">권한 : 전체 관리자</div>
+            <div id="sidebar-user-name" class="text-xs font-bold text-slate-700 truncate">전체 관리자</div>
           </div>
           <button id="btn-logout-sidebar" type="button" class="p-2 rounded-lg text-slate-500 hover:bg-rose-50 hover:text-rose-600 transition" title="로그아웃">
             <i data-lucide="log-out" class="w-4 h-4"></i>
@@ -250,7 +239,6 @@
         </div>
 
         <div class="flex items-center gap-2 shrink-0">
-          <!-- Header Reference Date Pill (Always visible on tablet/desktop) -->
           <span class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 tabular-nums">
             <i data-lucide="calendar" class="w-3.5 h-3.5 text-blue-600"></i>
             <span id="header-date-pill">2026-12-24</span>
@@ -303,9 +291,12 @@
 
   <script>
     // =========================================================================
-    // 태양광 발전소 초기 데이터 및 보고서 기준값
-    // (Reference Date: 2026-12-24, Inverter: SUNGROW SG110CX)
+    // [설정] 전체 관리자 4자리 비밀번호 (원하시는 숫자로 변경하세요)
     // =========================================================================
+    const ADMIN_PIN = '1234';
+    const SAVED_PIN_KEY = 'solar_saved_pin_v1';
+    const DEFAULT_FB_CONFIG = null;
+
     const SG110CX_HOURLY_REPORT = [
       { ts: '12-24 08:00', mppt: [[709.8,0.8],[693.8,1.0],[641.5,0.4],[701.4,1.0],[722.2,0.8],[191.6,0],[698.2,0.9],[701.0,1.0],[189.8,0]], rs: [218.4,6.7], st: [218.4,6.8], tr: [217.6,6.8], hz: 60.0, pf: 100.0, temp: 8.0, kw: 4.0, cum: 578115 },
       { ts: '12-24 09:00', mppt: [[740.1,6.0],[759.9,5.9],[737.8,3.1],[746.6,6.2],[735.6,5.7],[189.8,0],[741.8,5.8],[738.3,6.2],[266.9,0.1]], rs: [222.4,42.8], st: [221.6,43.0], tr: [220.8,43.1], hz: 60.0, pf: 100.0, temp: 16.3, kw: 28.5, cum: 578130 },
@@ -373,7 +364,6 @@
         yesterdayHours: 1.06,
         cumulativeMwh: 578.3,
         isPrimaryGrounded: true,
-        // 3. 시간발전-일보 (2026-12-24)
         hourlyRows: [
           { h: '0H', kwh: null, hr: null },{ h: '1H', kwh: null, hr: null },{ h: '2H', kwh: null, hr: null },
           { h: '3H', kwh: null, hr: null },{ h: '4H', kwh: null, hr: null },{ h: '5H', kwh: null, hr: null },
@@ -384,7 +374,6 @@
           { h: '18H', kwh: null, hr: null },{ h: '19H', kwh: null, hr: null },{ h: '20H', kwh: null, hr: null },
           { h: '21H', kwh: null, hr: null },{ h: '22H', kwh: null, hr: null },{ h: '23H', kwh: null, hr: null }
         ],
-        // 4. 일간발전-월보 (2026년 12월)
         dailyRows: [
           { d: 1, kwh: 327, hr: 3.28 },{ d: 2, kwh: 315, hr: 3.16 },{ d: 3, kwh: 73, hr: 0.73 },{ d: 4, kwh: 304, hr: 3.04 },
           { d: 5, kwh: 55, hr: 0.55 },{ d: 6, kwh: 34, hr: 0.34 },{ d: 7, kwh: 24, hr: 0.24 },{ d: 8, kwh: 38, hr: 0.38 },
@@ -395,7 +384,6 @@
           { d: 25, kwh: null, hr: null },{ d: 26, kwh: null, hr: null },{ d: 27, kwh: null, hr: null },{ d: 28, kwh: null, hr: null },
           { d: 29, kwh: null, hr: null },{ d: 30, kwh: null, hr: null },{ d: 31, kwh: null, hr: null }
         ],
-        // 5. 월간발전-연보 (2026년)
         monthlyRows: [
           { m: '1월', kwh: 10240, hr: 102.56, avgHr: 3.31 },
           { m: '2월', kwh: 9409, hr: 94.24, avgHr: 3.37 },
@@ -410,7 +398,6 @@
           { m: '11월', kwh: 7849, hr: 78.62, avgHr: 2.62 },
           { m: '12월', kwh: 3843, hr: 38.49, avgHr: 1.60 }
         ],
-        // 6. 연간발전-전체 (2022~2026)
         yearlyRows: [
           { y: '2022년', kwh: 40359, hr: 404.24, avgHr: 3.29 },
           { y: '2023년', kwh: 142200, hr: 1424.28, avgHr: 3.90 },
@@ -469,30 +456,16 @@
     const FIRESTORE_RULES_SNIPPET = `rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    function isSignedIn() { return request.auth != null; }
-    function userDoc() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
-    function isAdmin() { return isSignedIn() && userDoc().role == 'admin'; }
-    function canAccessPlant(plantId) { return isSignedIn() && (isAdmin() || plantId in userDoc().plantIds); }
-
-    match /users/{uid} {
-      allow read: if isSignedIn() && (request.auth.uid == uid || isAdmin());
-      allow write: if isAdmin();
-    }
     match /plants/{plantId} {
-      allow read: if canAccessPlant(plantId);
-      allow write: if isAdmin();
+      allow read, write: if true;
       match /{subcollection}/{docId} {
-        allow read: if canAccessPlant(plantId);
-        allow write: if isAdmin();
+        allow read, write: if true;
       }
     }
   }
 }`;
 
     const FIRESTORE_SCHEMA_SNIPPET = `{
-  "users": {
-    "<uid>": { "email": "op@yycheonsa.kr", "name": "영양 WH 담당자", "role": "operator", "plantIds": ["yycheonsa"] }
-  },
   "plants": {
     "yycheonsa": {
       "name": "WH 태양광 발전소",
@@ -513,8 +486,8 @@ service cloud.firestore {
 }`;
 
     const state = {
-      mode: 'demo',
-      user: { uid: 'demo-admin', name: '관리자 (데모)', email: 'admin@demo.local', role: 'admin', plantIds: ['yycheonsa', 'sample_b'] },
+      mode: 'logged_out',
+      user: { uid: 'pin-admin', name: '전체 관리자', email: '', role: 'admin', plantIds: ['yycheonsa', 'sample_b'] },
       plants: JSON.parse(JSON.stringify(INITIAL_PLANTS)),
       selectedPlantId: 'yycheonsa',
       currentView: 'monitor',
@@ -525,11 +498,11 @@ service cloud.firestore {
       filterYear: '2026',
       faultStartDate: '2026-11-01',
       faultEndDate: '2026-12-24',
-      faultCategoryFilter: 'all', // 'all' | 'Fault' | 'Run/Stop'
+      faultCategoryFilter: 'all',
       faultContentFilter: 'all',
-      faultStatusFilter: 'all', // 'all' | 'alarm_only' | 'run_anomaly' | 'STOP' | 'RUN'
+      faultStatusFilter: 'all',
       runAnomalyThreshold: 2,
-      revenuePeriod: 'day', // 'day' | 'month' | 'year'
+      revenuePeriod: 'day',
       editingUserNo: null,
       users: [
         { no: 1, id: 'admin2', pw: '', name: '안전관리자', phone: '010-3526-9218', sms: '사용', role: '관리자', canLogin: '가능', updatedAt: '2026-08-28 오후 6:14:17', lastLogin: '' },
@@ -582,14 +555,13 @@ service cloud.firestore {
         { time: '2026-12-24 07:25', to: '010-****-0000', title: '인버터 RUN (발전 시작)', status: '발송완료' }
       ],
       chartInstance: null,
-      fbConfig: null,
+      fbConfig: DEFAULT_FB_CONFIG,
+      db: null,
       fbUnsubscribe: null
     };
 
     function persistPlants() {
-      try {
-        localStorage.setItem('solar_plants_all_v1', JSON.stringify(state.plants));
-      } catch (_) {}
+      try { localStorage.setItem('solar_plants_all_v1', JSON.stringify(state.plants)); } catch (_) {}
     }
 
     try {
@@ -603,17 +575,9 @@ service cloud.firestore {
           state.user.plantIds = Object.keys(state.plants);
           if (!state.plants[state.selectedPlantId]) state.selectedPlantId = state.user.plantIds[0];
         }
-      } else {
-        const savedPrice = localStorage.getItem('solar_unit_price_yycheonsa');
-        if (savedPrice && Number(savedPrice) > 0) state.plants.yycheonsa.contractUnitPrice = Number(savedPrice);
-        const savedPlantName = localStorage.getItem('solar_plant_name_yycheonsa');
-        if (savedPlantName && savedPlantName.trim()) state.plants.yycheonsa.name = savedPlantName.trim();
       }
     } catch (_) {}
 
-    // =========================================================================
-    // Helpers
-    // =========================================================================
     function showToast(msg, type = 'info') {
       const container = document.getElementById('toast-container');
       if (!container) return;
@@ -681,20 +645,17 @@ service cloud.firestore {
       `;
     }
 
-    // =========================================================================
-    // Chrome Sync
-    // =========================================================================
     function syncChrome() {
       const p = getActivePlant();
       document.getElementById('header-plant-title').textContent = `${p.region} / ${p.name} ${p.capacityKwp}kWp`;
       document.getElementById('header-date-subtitle').textContent = `기준일자: ${state.filterDate} · 인버터: ${p.model}`;
       document.getElementById('header-date-pill').textContent = state.filterDate;
       document.getElementById('nav-inv-label').textContent = `인버터 ${p.capacityKwp}kWp`;
-      document.getElementById('sidebar-user-role').textContent = `권한 : ${state.user.role === 'admin' ? '관리자' : '운영자'}`;
+      document.getElementById('sidebar-user-role').textContent = `권한 : ${state.user.role === 'admin' ? '전체 관리자' : '운영자'}`;
       document.getElementById('sidebar-user-name').textContent = state.user.name;
 
       const modeBadge = document.getElementById('sidebar-mode-badge');
-      modeBadge.textContent = state.mode === 'firebase' ? `Firebase 연동 · ${state.filterDate}` : `${state.filterDate} 기준 데이터`;
+      modeBadge.textContent = state.mode === 'firebase' ? `Firestore 연동 · ${state.filterDate}` : `${state.filterDate} 기준 데이터`;
       modeBadge.className = state.mode === 'firebase' ? 'text-[11px] font-semibold text-emerald-600' : 'text-[11px] font-medium text-blue-600';
 
       const commBadge = document.getElementById('comm-status-badge');
@@ -723,7 +684,7 @@ service cloud.firestore {
       document.getElementById('plant-switcher').innerHTML = optionsHtml;
       document.getElementById('plant-switcher-mobile').innerHTML = optionsHtml;
 
-      document.getElementById('alarm-badge-count').textContent = String(p.faultLogs.length);
+      document.getElementById('alarm-badge-count').textContent = String((p.faultLogs || []).length);
 
       document.querySelectorAll('.nav-item').forEach(btn => btn.classList.toggle('active', btn.dataset.view === state.currentView));
       document.querySelectorAll('.mobile-nav').forEach(btn => {
@@ -741,9 +702,6 @@ service cloud.firestore {
       }
     }
 
-    // =========================================================================
-    // View Router
-    // =========================================================================
     function renderCurrentView() {
       destroyChart();
       syncChrome();
@@ -768,9 +726,6 @@ service cloud.firestore {
       renderIcons();
     }
 
-    // -------------------------------------------------------------------------
-    // Main Monitor View
-    // -------------------------------------------------------------------------
     function renderMonitorView(container) {
       const p = getActivePlant();
       const outPct = p.capacityKwp > 0 ? ((p.currentOutputKw / p.capacityKwp) * 100).toFixed(1) : '0.0';
@@ -787,7 +742,6 @@ service cloud.firestore {
             <p class="text-xs text-slate-500">조회일자: <strong class="text-slate-700">${state.filterDate}</strong> · ${p.region} ${p.name} ${p.capacityKwp}kWp (${p.model})</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 no-print">
-            <!-- 당일 RUN / STOP 상태 경보 배지 -->
             <button id="btn-monitor-runstop-alarm" type="button" title="클릭 시 Fault Log로 이동 (${state.filterDate} 기준 · ${threshold}회 이상 이상알림)" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border ${runWarn || stopWarn ? 'border-rose-300 ring-2 ring-rose-200' : 'border-blue-200'} hover:bg-slate-50 transition tabular-nums">
               <span class="text-xs font-bold ${runWarn ? 'text-rose-600 animate-pulse' : 'text-blue-600'}">RUN ${runWarn ? `이상알림(${runCnt})` : `정상(${runCnt})`}</span>
               <span class="text-slate-300">|</span>
@@ -856,10 +810,7 @@ service cloud.firestore {
         </div>
       `;
 
-      document.getElementById('btn-monitor-runstop-alarm')?.addEventListener('click', () => {
-        state.currentView = 'alarm';
-        renderCurrentView();
-      });
+      document.getElementById('btn-monitor-runstop-alarm')?.addEventListener('click', () => { state.currentView = 'alarm'; renderCurrentView(); });
       document.getElementById('btn-refresh-sim')?.addEventListener('click', () => showToast(`${state.filterDate} 기준 화면을 갱신했습니다.`, 'success'));
       document.getElementById('sim-output-slider')?.addEventListener('input', (e) => {
         p.currentOutputKw = parseFloat(e.target.value) || 0;
@@ -867,20 +818,13 @@ service cloud.firestore {
       });
       document.getElementById('sim-output-slider')?.addEventListener('change', () => renderMonitorView(container));
       document.getElementById('sim-comm-select')?.addEventListener('change', (e) => { p.commStatus = e.target.value; syncChrome(); });
-      document.getElementById('revenue-period-select')?.addEventListener('change', (e) => {
-        state.revenuePeriod = e.target.value;
-        renderMonitorView(container);
-      });
+      document.getElementById('revenue-period-select')?.addEventListener('change', (e) => { state.revenuePeriod = e.target.value; renderMonitorView(container); });
     }
 
     function revenueKpiCard(p) {
-      const monthKwh = calcStats(p.dailyRows.map(r => r.kwh)).sum;
-      const yearKwh = calcStats(p.monthlyRows.map(r => r.kwh)).sum;
-      const map = {
-        day: { label: '일별', kwh: p.todayEnergyKwh },
-        month: { label: '월별', kwh: monthKwh },
-        year: { label: '년', kwh: yearKwh }
-      };
+      const monthKwh = calcStats((p.dailyRows || []).map(r => r.kwh)).sum;
+      const yearKwh = calcStats((p.monthlyRows || []).map(r => r.kwh)).sum;
+      const map = { day: { label: '일별', kwh: p.todayEnergyKwh }, month: { label: '월별', kwh: monthKwh }, year: { label: '년', kwh: yearKwh } };
       const cur = map[state.revenuePeriod] || map.day;
       const unitPrice = Number(p.contractUnitPrice) || 0;
       const amount = Math.round(cur.kwh * unitPrice);
@@ -920,7 +864,8 @@ service cloud.firestore {
 
     function renderLayerView(container) {
       const p = getActivePlant();
-      const activeCh = p.jbReport[4].ch.filter(v => v > 0).length;
+      const activeCh = (p.jbReport && p.jbReport[4] ? p.jbReport[4].ch : []).filter(v => v > 0).length;
+      const lastCum = p.invReport && p.invReport.length ? p.invReport[p.invReport.length - 1].cum : 0;
       container.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -948,7 +893,7 @@ service cloud.firestore {
             <div class="rounded-2xl border-2 border-emerald-200 bg-emerald-50 p-4 text-center">
               <div class="w-10 h-10 mx-auto rounded-xl bg-emerald-500/15 text-emerald-700 flex items-center justify-center mb-2"><i data-lucide="utility-pole" class="w-6 h-6"></i></div>
               <div class="text-sm font-bold text-slate-800">계통 연계 / 한전</div>
-              <div class="text-xs text-slate-500 mt-1">누적 ${fmtNum(p.invReport[p.invReport.length - 1].cum)} kWh</div>
+              <div class="text-xs text-slate-500 mt-1">누적 ${fmtNum(lastCum)} kWh</div>
             </div>
           </div>
           <div class="mt-6 flex flex-wrap gap-2 justify-center no-print">
@@ -966,40 +911,28 @@ service cloud.firestore {
         <button data-graph-tab="${k}" type="button" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${k === activeKey ? 'bg-blue-600 text-white' : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'}">${lbl}</button>
       `).join('')}</div>`;
     }
-
     function wireGraphTabs(container) {
-      container.querySelectorAll('[data-graph-tab]').forEach(btn => btn.addEventListener('click', () => {
-        state.currentView = `graph-${btn.dataset.graphTab}`;
-        renderCurrentView();
-      }));
+      container.querySelectorAll('[data-graph-tab]').forEach(btn => btn.addEventListener('click', () => { state.currentView = `graph-${btn.dataset.graphTab}`; renderCurrentView(); }));
     }
 
-    // -------------------------------------------------------------------------
-    // 1. 그래프 (인버터 출력) - Date + Chart + List
-    // -------------------------------------------------------------------------
     function renderGraphInverterView(container) {
       const p = getActivePlant();
-      const rows = p.invReport;
+      const rows = p.invReport || [];
       const avgKw = calcStats(rows.map(r => r.kw)).avg;
       const avgHz = calcStats(rows.map(r => r.hz)).avg;
       const avgPf = calcStats(rows.map(r => r.pf)).avg;
-
       container.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-lg font-bold text-slate-800">그래프 (인버터 출력)</h2>
             <p class="text-xs text-slate-500">날짜: <strong class="text-slate-700">${state.filterDate}</strong> · ${p.model} (출력 kW / 주파수 Hz / 역률 %)</p>
           </div>
-          <div class="flex items-center gap-2 no-print">
-            <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600">날짜선택
-              <input id="inp-date-graph" type="date" value="${state.filterDate}" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
-            </label>
-          </div>
+          <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 no-print">날짜선택
+            <input id="inp-date-graph" type="date" value="${state.filterDate}" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
+          </label>
         </div>
         ${graphTabStrip('inverter')}
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div class="relative h-72 w-full"><canvas id="solar-chart"></canvas></div>
-        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><div class="relative h-72 w-full"><canvas id="solar-chart"></canvas></div></div>
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="px-4 py-3 bg-indigo-50/70 border-b border-slate-200 flex items-center justify-between">
             <span class="text-sm font-bold text-slate-800">리스트 (인버터 출력) · ${state.filterDate}</span>
@@ -1008,36 +941,13 @@ service cloud.firestore {
           <div class="overflow-x-auto">
             <table class="w-full text-xs text-right whitespace-nowrap tabular-nums">
               <thead class="bg-slate-100 text-slate-600 border-b border-slate-200">
-                <tr>
-                  <th class="px-3 py-2.5 text-left">날짜 / 시간</th>
-                  <th class="px-3 py-2.5">인버터 출력 (kW)</th>
-                  <th class="px-3 py-2.5">주파수 (Hz)</th>
-                  <th class="px-3 py-2.5">역률 (%)</th>
-                  <th class="px-3 py-2.5">내부 온도 (°C)</th>
-                  <th class="px-3 py-2.5">누적 발전량 (kWh)</th>
-                </tr>
+                <tr><th class="px-3 py-2.5 text-left">날짜 / 시간</th><th class="px-3 py-2.5">인버터 출력 (kW)</th><th class="px-3 py-2.5">주파수 (Hz)</th><th class="px-3 py-2.5">역률 (%)</th><th class="px-3 py-2.5">내부 온도 (°C)</th><th class="px-3 py-2.5">누적 발전량 (kWh)</th></tr>
               </thead>
               <tbody class="divide-y divide-slate-100">
-                ${rows.map(r => `
-                  <tr class="hover:bg-slate-50">
-                    <td class="px-3 py-2 text-left font-medium text-slate-700">${r.ts}</td>
-                    <td class="px-3 py-2 font-bold text-rose-600">${r.kw.toFixed(1)}</td>
-                    <td class="px-3 py-2 text-teal-700">${r.hz.toFixed(1)}</td>
-                    <td class="px-3 py-2 text-amber-700">${r.pf.toFixed(1)}</td>
-                    <td class="px-3 py-2">${r.temp.toFixed(1)}</td>
-                    <td class="px-3 py-2 text-slate-600">${fmtNum(r.cum)}</td>
-                  </tr>
-                `).join('')}
+                ${rows.map(r => `<tr class="hover:bg-slate-50"><td class="px-3 py-2 text-left font-medium text-slate-700">${r.ts}</td><td class="px-3 py-2 font-bold text-rose-600">${r.kw.toFixed(1)}</td><td class="px-3 py-2 text-teal-700">${r.hz.toFixed(1)}</td><td class="px-3 py-2 text-amber-700">${r.pf.toFixed(1)}</td><td class="px-3 py-2">${r.temp.toFixed(1)}</td><td class="px-3 py-2 text-slate-600">${fmtNum(r.cum)}</td></tr>`).join('')}
               </tbody>
               <tfoot class="bg-slate-100 font-bold text-slate-800 border-t border-slate-200">
-                <tr>
-                  <td class="px-3 py-2 text-left">Average</td>
-                  <td class="px-3 py-2">${avgKw.toFixed(1)}</td>
-                  <td class="px-3 py-2">${avgHz.toFixed(1)}</td>
-                  <td class="px-3 py-2">${avgPf.toFixed(1)}</td>
-                  <td class="px-3 py-2">${calcStats(rows.map(r => r.temp)).avg.toFixed(1)}</td>
-                  <td class="px-3 py-2">-</td>
-                </tr>
+                <tr><td class="px-3 py-2 text-left">Average</td><td class="px-3 py-2">${avgKw.toFixed(1)}</td><td class="px-3 py-2">${avgHz.toFixed(1)}</td><td class="px-3 py-2">${avgPf.toFixed(1)}</td><td class="px-3 py-2">${calcStats(rows.map(r => r.temp)).avg.toFixed(1)}</td><td class="px-3 py-2">-</td></tr>
               </tfoot>
             </table>
           </div>
@@ -1046,7 +956,6 @@ service cloud.firestore {
       wireGraphTabs(container);
       document.getElementById('inp-date-graph')?.addEventListener('change', (e) => { state.filterDate = e.target.value; syncChrome(); renderGraphInverterView(container); });
       document.getElementById('btn-print-view')?.addEventListener('click', () => window.print());
-
       const ctx = document.getElementById('solar-chart');
       if (ctx && window.Chart) {
         state.chartInstance = new window.Chart(ctx, {
@@ -1059,69 +968,31 @@ service cloud.firestore {
               { label: '역률 (%)', data: rows.map(r => r.pf), borderColor: '#f59e0b', tension: 0.1, pointRadius: 2, yAxisID: 'y1' }
             ]
           },
-          options: {
-            responsive: true, maintainAspectRatio: false,
-            scales: {
-              y: { beginAtZero: true, position: 'left', title: { display: true, text: '출력 (kW)' } },
-              y1: { beginAtZero: true, max: 110, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Hz / %' } }
-            }
-          }
+          options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, position: 'left', title: { display: true, text: '출력 (kW)' } }, y1: { beginAtZero: true, max: 110, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'Hz / %' } } } }
         });
       }
     }
 
-    // -------------------------------------------------------------------------
-    // 2. 그래프 (접속반 전류) - Date + 18ch Chart + List
-    // -------------------------------------------------------------------------
     function renderGraphJbView(container) {
       const p = getActivePlant();
-      const rows = p.jbReport;
+      const rows = p.jbReport || [];
       const palette = ['#0ea5e9','#3b82f6','#6366f1','#8b5cf6','#a855f7','#d946ef','#ec4899','#f43f5e','#ef4444','#f97316','#eab308','#84cc16','#22c55e','#14b8a6','#06b6d4','#64748b','#94a3b8','#475569'];
-
       container.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-lg font-bold text-slate-800">그래프 (접속반 전류)</h2>
-            <p class="text-xs text-slate-500">날짜: <strong class="text-slate-700">${state.filterDate}</strong> · 접속반 18ch (단위: A)</p>
-          </div>
-          <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 no-print">날짜선택
-            <input id="inp-date-jb" type="date" value="${state.filterDate}" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
-          </label>
+          <div><h2 class="text-lg font-bold text-slate-800">그래프 (접속반 전류)</h2><p class="text-xs text-slate-500">날짜: <strong class="text-slate-700">${state.filterDate}</strong> · 접속반 18ch (단위: A)</p></div>
+          <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 no-print">날짜선택<input id="inp-date-jb" type="date" value="${state.filterDate}" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" /></label>
         </div>
         ${graphTabStrip('jb')}
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div class="relative h-72 w-full"><canvas id="solar-chart"></canvas></div>
-        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><div class="relative h-72 w-full"><canvas id="solar-chart"></canvas></div></div>
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-4 py-3 bg-indigo-50/70 border-b border-slate-200 flex items-center justify-between">
-            <span class="text-sm font-bold text-slate-800">리스트 (접속반 전류 1~18ch) · ${state.filterDate}</span>
-            <span class="text-[11px] text-slate-500">단위: A</span>
-          </div>
+          <div class="px-4 py-3 bg-indigo-50/70 border-b border-slate-200 flex items-center justify-between"><span class="text-sm font-bold text-slate-800">리스트 (접속반 전류 1~18ch) · ${state.filterDate}</span><span class="text-[11px] text-slate-500">단위: A</span></div>
           <div class="overflow-x-auto">
             <table class="w-full text-[11px] text-right whitespace-nowrap tabular-nums">
-              <thead class="bg-slate-100 text-slate-600 border-b border-slate-200">
-                <tr>
-                  <th class="px-2.5 py-2 text-left sticky left-0 bg-slate-100">날짜 / 시간</th>
-                  ${Array.from({ length: 18 }, (_, i) => `<th class="px-2 py-2">ch ${i + 1}</th>`).join('')}
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                ${rows.map(r => `
-                  <tr class="hover:bg-slate-50">
-                    <td class="px-2.5 py-1.5 text-left font-medium text-slate-700 sticky left-0 bg-white">${r.ts}</td>
-                    ${r.ch.map(v => `<td class="px-2 py-1.5 ${v === 0 ? 'text-slate-300' : 'text-slate-700'}">${v === 0 ? '0' : v.toFixed(1)}</td>`).join('')}
-                  </tr>
-                `).join('')}
-              </tbody>
+              <thead class="bg-slate-100 text-slate-600 border-b border-slate-200"><tr><th class="px-2.5 py-2 text-left sticky left-0 bg-slate-100">날짜 / 시간</th>${Array.from({ length: 18 }, (_, i) => `<th class="px-2 py-2">ch ${i + 1}</th>`).join('')}</tr></thead>
+              <tbody class="divide-y divide-slate-100">${rows.map(r => `<tr class="hover:bg-slate-50"><td class="px-2.5 py-1.5 text-left font-medium text-slate-700 sticky left-0 bg-white">${r.ts}</td>${r.ch.map(v => `<td class="px-2 py-1.5 ${v === 0 ? 'text-slate-300' : 'text-slate-700'}">${v === 0 ? '0' : v.toFixed(1)}</td>`).join('')}</tr>`).join('')}</tbody>
               <tfoot class="bg-slate-100 font-bold text-slate-800 border-t border-slate-200">
-                <tr>
-                  <td class="px-2.5 py-1.5 text-left sticky left-0 bg-slate-100">Max</td>
-                  ${Array.from({ length: 18 }, (_, i) => `<td class="px-2 py-1.5">${calcStats(rows.map(r => r.ch[i])).max.toFixed(1)}</td>`).join('')}
-                </tr>
-                <tr>
-                  <td class="px-2.5 py-1.5 text-left sticky left-0 bg-slate-100">Average</td>
-                  ${Array.from({ length: 18 }, (_, i) => `<td class="px-2 py-1.5">${calcStats(rows.map(r => r.ch[i])).avg.toFixed(1)}</td>`).join('')}
-                </tr>
+                <tr><td class="px-2.5 py-1.5 text-left sticky left-0 bg-slate-100">Max</td>${Array.from({ length: 18 }, (_, i) => `<td class="px-2 py-1.5">${calcStats(rows.map(r => r.ch[i])).max.toFixed(1)}</td>`).join('')}</tr>
+                <tr><td class="px-2.5 py-1.5 text-left sticky left-0 bg-slate-100">Average</td>${Array.from({ length: 18 }, (_, i) => `<td class="px-2 py-1.5">${calcStats(rows.map(r => r.ch[i])).avg.toFixed(1)}</td>`).join('')}</tr>
               </tfoot>
             </table>
           </div>
@@ -1129,78 +1000,34 @@ service cloud.firestore {
       `;
       wireGraphTabs(container);
       document.getElementById('inp-date-jb')?.addEventListener('change', (e) => { state.filterDate = e.target.value; syncChrome(); renderGraphJbView(container); });
-
       const ctx = document.getElementById('solar-chart');
       if (ctx && window.Chart) {
         state.chartInstance = new window.Chart(ctx, {
           type: 'line',
-          data: {
-            labels: rows.map(r => r.ts),
-            datasets: Array.from({ length: 18 }, (_, i) => ({
-              label: `ch ${i + 1}`,
-              data: rows.map(r => r.ch[i]),
-              borderColor: palette[i],
-              borderWidth: 1.8,
-              pointRadius: 1.5,
-              tension: 0.3,
-              hidden: [5,10,11,16,17].includes(i)
-            }))
-          },
-          options: {
-            responsive: true, maintainAspectRatio: false,
-            plugins: { legend: { position: 'top', labels: { boxWidth: 10, font: { size: 10 } } } },
-            scales: { y: { beginAtZero: true, title: { display: true, text: '전류 (A)' } } }
-          }
+          data: { labels: rows.map(r => r.ts), datasets: Array.from({ length: 18 }, (_, i) => ({ label: `ch ${i + 1}`, data: rows.map(r => r.ch[i]), borderColor: palette[i], borderWidth: 1.8, pointRadius: 1.5, tension: 0.3, hidden: [5,10,11,16,17].includes(i) })) },
+          options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top', labels: { boxWidth: 10, font: { size: 10 } } } }, scales: { y: { beginAtZero: true, title: { display: true, text: '전류 (A)' } } } }
         });
       }
     }
 
-    // -------------------------------------------------------------------------
-    // 3. 그래프 (시간발전-일보)
-    // -------------------------------------------------------------------------
     function renderGraphDayView(container) {
       const p = getActivePlant();
-      const rows = p.hourlyRows;
+      const rows = p.hourlyRows || [];
       const stKwh = calcStats(rows.map(r => r.kwh));
       const stHr = calcStats(rows.map(r => r.hr));
-
       container.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-lg font-bold text-slate-800">그래프 (시간발전-일보)</h2>
-            <p class="text-xs text-slate-500">날짜: <strong class="text-slate-700">${state.filterDate}</strong> · 시간 발전량(kWh) / 발전시간(시간)</p>
-          </div>
-          <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 no-print">날짜선택
-            <input id="inp-date-day" type="date" value="${state.filterDate}" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
-          </label>
+          <div><h2 class="text-lg font-bold text-slate-800">그래프 (시간발전-일보)</h2><p class="text-xs text-slate-500">날짜: <strong class="text-slate-700">${state.filterDate}</strong> · 시간 발전량(kWh) / 발전시간(시간)</p></div>
+          <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 no-print">날짜선택<input id="inp-date-day" type="date" value="${state.filterDate}" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" /></label>
         </div>
         ${graphTabStrip('day')}
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div class="relative h-72 w-full"><canvas id="solar-chart"></canvas></div>
-        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><div class="relative h-72 w-full"><canvas id="solar-chart"></canvas></div></div>
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-4 py-3 bg-indigo-50/70 border-b border-slate-200 flex items-center justify-between">
-            <span class="text-sm font-bold text-slate-800">리스트 (시간발전-일보) · ${state.filterDate}</span>
-            <button id="btn-export-day-csv" type="button" class="px-2.5 py-1 text-xs font-semibold bg-white border border-slate-200 rounded-lg hover:bg-slate-50 no-print">CSV 복사</button>
-          </div>
+          <div class="px-4 py-3 bg-indigo-50/70 border-b border-slate-200 flex items-center justify-between"><span class="text-sm font-bold text-slate-800">리스트 (시간발전-일보) · ${state.filterDate}</span><button id="btn-export-day-csv" type="button" class="px-2.5 py-1 text-xs font-semibold bg-white border border-slate-200 rounded-lg hover:bg-slate-50 no-print">CSV 복사</button></div>
           <div class="overflow-x-auto">
             <table class="w-full text-xs text-right whitespace-nowrap tabular-nums">
-              <thead class="bg-slate-100 text-slate-600 border-b border-slate-200">
-                <tr>
-                  <th class="px-4 py-2.5 text-left">날짜 / 시간</th>
-                  <th class="px-4 py-2.5">발전량 (kWh)</th>
-                  <th class="px-4 py-2.5">발전시간 (시간)</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                ${rows.map(r => `
-                  <tr class="hover:bg-slate-50">
-                    <td class="px-4 py-1.5 text-left font-medium text-slate-700">${state.filterDate} ${r.h}</td>
-                    <td class="px-4 py-1.5">${r.kwh === null ? '-' : fmtNum(r.kwh)}</td>
-                    <td class="px-4 py-1.5">${r.hr === null ? '-' : r.hr.toFixed(2)}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
+              <thead class="bg-slate-100 text-slate-600 border-b border-slate-200"><tr><th class="px-4 py-2.5 text-left">날짜 / 시간</th><th class="px-4 py-2.5">발전량 (kWh)</th><th class="px-4 py-2.5">발전시간 (시간)</th></tr></thead>
+              <tbody class="divide-y divide-slate-100">${rows.map(r => `<tr class="hover:bg-slate-50"><td class="px-4 py-1.5 text-left font-medium text-slate-700">${state.filterDate} ${r.h}</td><td class="px-4 py-1.5">${r.kwh === null ? '-' : fmtNum(r.kwh)}</td><td class="px-4 py-1.5">${r.hr === null ? '-' : r.hr.toFixed(2)}</td></tr>`).join('')}</tbody>
               <tfoot class="bg-slate-100 font-bold text-slate-800 border-t border-slate-200">
                 <tr><td class="px-4 py-2 text-left">Sum</td><td class="px-4 py-2">${fmtNum(stKwh.sum)}</td><td class="px-4 py-2">${stHr.sum.toFixed(2)}</td></tr>
                 <tr><td class="px-4 py-2 text-left">Max</td><td class="px-4 py-2">${fmtNum(stKwh.max)}</td><td class="px-4 py-2">${stHr.max.toFixed(2)}</td></tr>
@@ -1212,78 +1039,34 @@ service cloud.firestore {
       `;
       wireGraphTabs(container);
       document.getElementById('inp-date-day')?.addEventListener('change', (e) => { state.filterDate = e.target.value; syncChrome(); renderGraphDayView(container); });
-      document.getElementById('btn-export-day-csv')?.addEventListener('click', () => {
-        copyText(['날짜,시간,발전량(kWh),발전시간(시간)', ...rows.map(r => `${state.filterDate},${r.h},${r.kwh ?? ''},${r.hr ?? ''}`)].join('\n'), '시간발전 일보 CSV가 복사되었습니다.');
-      });
-
+      document.getElementById('btn-export-day-csv')?.addEventListener('click', () => copyText(['날짜,시간,발전량(kWh),발전시간(시간)', ...rows.map(r => `${state.filterDate},${r.h},${r.kwh ?? ''},${r.hr ?? ''}`)].join('\n'), '시간발전 일보 CSV가 복사되었습니다.'));
       const ctx = document.getElementById('solar-chart');
       if (ctx && window.Chart) {
         state.chartInstance = new window.Chart(ctx, {
-          data: {
-            labels: rows.map(r => [r.h, r.kwh === null ? '-' : fmtNum(r.kwh)]),
-            datasets: [
-              { type: 'bar', label: '인버터 (kWh)', data: rows.map(r => r.kwh ?? 0), backgroundColor: '#fb7185', borderRadius: 4, yAxisID: 'y' },
-              { type: 'line', label: '발전시간 (시간)', data: rows.map(r => r.hr ?? 0), borderColor: '#f59e0b', backgroundColor: '#f59e0b', tension: 0.3, pointRadius: 2.5, yAxisID: 'y1' }
-            ]
-          },
-          options: {
-            responsive: true, maintainAspectRatio: false,
-            scales: {
-              x: { ticks: { autoSkip: false, maxRotation: 0, font: { size: 10 }, color: (ctx) => '#334155' }, title: { display: true, text: '시간 / 발전량(kWh)', font: { size: 10 } } },
-              y: { beginAtZero: true, position: 'left', title: { display: true, text: 'kWh' } },
-              y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: '시간' } }
-            }
-          }
+          data: { labels: rows.map(r => [r.h, r.kwh === null ? '-' : fmtNum(r.kwh)]), datasets: [{ type: 'bar', label: '인버터 (kWh)', data: rows.map(r => r.kwh ?? 0), backgroundColor: '#fb7185', borderRadius: 4, yAxisID: 'y' }, { type: 'line', label: '발전시간 (시간)', data: rows.map(r => r.hr ?? 0), borderColor: '#f59e0b', backgroundColor: '#f59e0b', tension: 0.3, pointRadius: 2.5, yAxisID: 'y1' }] },
+          options: { responsive: true, maintainAspectRatio: false, scales: { x: { ticks: { autoSkip: false, maxRotation: 0, font: { size: 10 }, color: '#334155' }, title: { display: true, text: '시간 / 발전량(kWh)', font: { size: 10 } } }, y: { beginAtZero: true, position: 'left', title: { display: true, text: 'kWh' } }, y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: '시간' } } } }
         });
       }
     }
 
-    // -------------------------------------------------------------------------
-    // 4. 그래프 (일간발전-월보) with 3.4h Target Reference Line
-    // -------------------------------------------------------------------------
     function renderGraphMonthView(container) {
       const p = getActivePlant();
-      const rows = p.dailyRows;
+      const rows = p.dailyRows || [];
       const stKwh = calcStats(rows.map(r => r.kwh));
       const stHr = calcStats(rows.map(r => r.hr));
-
       container.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-lg font-bold text-slate-800">그래프 (일간발전-월보)</h2>
-            <p class="text-xs text-slate-500">조회월: <strong class="text-slate-700">${state.filterMonth}</strong> · 목표발전시간기준: <strong class="text-purple-700">${p.targetGenHours} 시간</strong></p>
-          </div>
-          <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 no-print">날짜선택
-            <input id="inp-month" type="month" value="${state.filterMonth}" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" />
-          </label>
+          <div><h2 class="text-lg font-bold text-slate-800">그래프 (일간발전-월보)</h2><p class="text-xs text-slate-500">조회월: <strong class="text-slate-700">${state.filterMonth}</strong> · 목표발전시간기준: <strong class="text-purple-700">${p.targetGenHours} 시간</strong></p></div>
+          <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 no-print">날짜선택<input id="inp-month" type="month" value="${state.filterMonth}" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white" /></label>
         </div>
         ${graphTabStrip('month')}
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div class="relative h-72 w-full"><canvas id="solar-chart"></canvas></div>
-        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><div class="relative h-72 w-full"><canvas id="solar-chart"></canvas></div></div>
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-4 py-3 bg-indigo-50/70 border-b border-slate-200 flex items-center justify-between">
-            <span class="text-sm font-bold text-slate-800">리스트 (일간발전-월보) · ${state.filterMonth}</span>
-            <button id="btn-export-month-csv" type="button" class="px-2.5 py-1 text-xs font-semibold bg-white border border-slate-200 rounded-lg hover:bg-slate-50 no-print">CSV 복사</button>
-          </div>
+          <div class="px-4 py-3 bg-indigo-50/70 border-b border-slate-200 flex items-center justify-between"><span class="text-sm font-bold text-slate-800">리스트 (일간발전-월보) · ${state.filterMonth}</span><button id="btn-export-month-csv" type="button" class="px-2.5 py-1 text-xs font-semibold bg-white border border-slate-200 rounded-lg hover:bg-slate-50 no-print">CSV 복사</button></div>
           <div class="overflow-x-auto">
             <table class="w-full text-xs text-right whitespace-nowrap tabular-nums">
-              <thead class="bg-slate-100 text-slate-600 border-b border-slate-200">
-                <tr>
-                  <th class="px-4 py-2.5 text-left">날짜</th>
-                  <th class="px-4 py-2.5">발전량 (kWh)</th>
-                  <th class="px-4 py-2.5">발전시간 (시간)</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                ${rows.map(r => `
-                  <tr class="hover:bg-slate-50">
-                    <td class="px-4 py-1.5 text-left font-medium text-slate-700">${state.filterMonth}-${String(r.d).padStart(2,'0')}</td>
-                    <td class="px-4 py-1.5">${r.kwh === null ? '-' : fmtNum(r.kwh)}</td>
-                    <td class="px-4 py-1.5">${r.hr === null ? '-' : r.hr.toFixed(2)}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
+              <thead class="bg-slate-100 text-slate-600 border-b border-slate-200"><tr><th class="px-4 py-2.5 text-left">날짜</th><th class="px-4 py-2.5">발전량 (kWh)</th><th class="px-4 py-2.5">발전시간 (시간)</th></tr></thead>
+              <tbody class="divide-y divide-slate-100">${rows.map(r => `<tr class="hover:bg-slate-50"><td class="px-4 py-1.5 text-left font-medium text-slate-700">${state.filterMonth}-${String(r.d).padStart(2,'0')}</td><td class="px-4 py-1.5">${r.kwh === null ? '-' : fmtNum(r.kwh)}</td><td class="px-4 py-1.5">${r.hr === null ? '-' : r.hr.toFixed(2)}</td></tr>`).join('')}</tbody>
               <tfoot class="bg-slate-100 font-bold text-slate-800 border-t border-slate-200">
                 <tr><td class="px-4 py-2 text-left">Sum</td><td class="px-4 py-2">${fmtNum(stKwh.sum)}</td><td class="px-4 py-2">${stHr.sum.toFixed(2)}</td></tr>
                 <tr><td class="px-4 py-2 text-left">Min</td><td class="px-4 py-2">${fmtNum(stKwh.min)}</td><td class="px-4 py-2">${stHr.min.toFixed(2)}</td></tr>
@@ -1296,83 +1079,35 @@ service cloud.firestore {
       `;
       wireGraphTabs(container);
       document.getElementById('inp-month')?.addEventListener('change', (e) => { state.filterMonth = e.target.value; renderGraphMonthView(container); });
-      document.getElementById('btn-export-month-csv')?.addEventListener('click', () => {
-        copyText(['날짜,발전량(kWh),발전시간(시간)', ...rows.map(r => `${state.filterMonth}-${String(r.d).padStart(2,'0')},${r.kwh ?? ''},${r.hr ?? ''}`)].join('\n'), '일간발전 월보 CSV가 복사되었습니다.');
-      });
-
+      document.getElementById('btn-export-month-csv')?.addEventListener('click', () => copyText(['날짜,발전량(kWh),발전시간(시간)', ...rows.map(r => `${state.filterMonth}-${String(r.d).padStart(2,'0')},${r.kwh ?? ''},${r.hr ?? ''}`)].join('\n'), '일간발전 월보 CSV가 복사되었습니다.'));
       const ctx = document.getElementById('solar-chart');
       if (ctx && window.Chart) {
         state.chartInstance = new window.Chart(ctx, {
-          data: {
-            labels: rows.map(r => [`${r.d}일`, r.kwh === null ? '-' : fmtNum(r.kwh)]),
-            datasets: [
-              { type: 'bar', label: '인버터 (kWh)', data: rows.map(r => r.kwh ?? 0), backgroundColor: '#fb7185', borderRadius: 3, yAxisID: 'y' },
-              { type: 'line', label: '발전시간 (시간)', data: rows.map(r => r.hr ?? null), borderColor: '#f59e0b', backgroundColor: '#f59e0b', tension: 0.3, pointRadius: 2, yAxisID: 'y1' },
-              { type: 'line', label: `목표 (${p.targetGenHours}h)`, data: rows.map(() => p.targetGenHours), borderColor: '#7e22ce', borderWidth: 1.5, borderDash: [5,4], pointRadius: 0, yAxisID: 'y1' }
-            ]
-          },
-          options: {
-            responsive: true, maintainAspectRatio: false,
-            scales: {
-              x: { ticks: { autoSkip: false, maxRotation: 0, font: { size: 9 }, color: '#334155' }, title: { display: true, text: '일자 / 발전량(kWh)', font: { size: 10 } } },
-              y: { beginAtZero: true, position: 'left', title: { display: true, text: 'kWh' } },
-              y1: { beginAtZero: true, suggestedMax: Math.max(3.6, p.targetGenHours + 0.3), position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: '시간' } }
-            }
-          }
+          data: { labels: rows.map(r => [`${r.d}일`, r.kwh === null ? '-' : fmtNum(r.kwh)]), datasets: [{ type: 'bar', label: '인버터 (kWh)', data: rows.map(r => r.kwh ?? 0), backgroundColor: '#fb7185', borderRadius: 3, yAxisID: 'y' }, { type: 'line', label: '발전시간 (시간)', data: rows.map(r => r.hr ?? null), borderColor: '#f59e0b', backgroundColor: '#f59e0b', tension: 0.3, pointRadius: 2, yAxisID: 'y1' }, { type: 'line', label: `목표 (${p.targetGenHours}h)`, data: rows.map(() => p.targetGenHours), borderColor: '#7e22ce', borderWidth: 1.5, borderDash: [5,4], pointRadius: 0, yAxisID: 'y1' }] },
+          options: { responsive: true, maintainAspectRatio: false, scales: { x: { ticks: { autoSkip: false, maxRotation: 0, font: { size: 9 }, color: '#334155' }, title: { display: true, text: '일자 / 발전량(kWh)', font: { size: 10 } } }, y: { beginAtZero: true, position: 'left', title: { display: true, text: 'kWh' } }, y1: { beginAtZero: true, suggestedMax: Math.max(3.6, p.targetGenHours + 0.3), position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: '시간' } } } }
         });
       }
     }
 
-    // -------------------------------------------------------------------------
-    // 5. 그래프 (월간발전-연보)
-    // -------------------------------------------------------------------------
     function renderGraphYearView(container) {
       const p = getActivePlant();
-      const rows = p.monthlyRows;
+      const rows = p.monthlyRows || [];
       const stKwh = calcStats(rows.map(r => r.kwh));
       const stHr = calcStats(rows.map(r => r.hr));
       const stAvg = calcStats(rows.map(r => r.avgHr));
-
       container.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-lg font-bold text-slate-800">그래프 (월간발전-연보)</h2>
-            <p class="text-xs text-slate-500">조회연도: <strong class="text-slate-700">${state.filterYear}년</strong> · 목표발전시간기준: <strong class="text-purple-700">${p.targetGenHours} 시간</strong></p>
-          </div>
-          <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 no-print">연도선택
-            <select id="inp-year" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">
-              ${['2022','2023','2024','2025','2026'].map(y => `<option value="${y}" ${y === state.filterYear ? 'selected' : ''}>${y}년</option>`).join('')}
-            </select>
-          </label>
+          <div><h2 class="text-lg font-bold text-slate-800">그래프 (월간발전-연보)</h2><p class="text-xs text-slate-500">조회연도: <strong class="text-slate-700">${state.filterYear}년</strong> · 목표발전시간기준: <strong class="text-purple-700">${p.targetGenHours} 시간</strong></p></div>
+          <label class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 no-print">연도선택<select id="inp-year" class="px-2.5 py-1.5 text-xs border border-slate-300 rounded-lg bg-white">${['2022','2023','2024','2025','2026'].map(y => `<option value="${y}" ${y === state.filterYear ? 'selected' : ''}>${y}년</option>`).join('')}</select></label>
         </div>
         ${graphTabStrip('year')}
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div class="relative h-72 w-full"><canvas id="solar-chart"></canvas></div>
-        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><div class="relative h-72 w-full"><canvas id="solar-chart"></canvas></div></div>
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-4 py-3 bg-indigo-50/70 border-b border-slate-200">
-            <span class="text-sm font-bold text-slate-800">리스트 (월간발전-연보) · ${state.filterYear}년</span>
-          </div>
+          <div class="px-4 py-3 bg-indigo-50/70 border-b border-slate-200"><span class="text-sm font-bold text-slate-800">리스트 (월간발전-연보) · ${state.filterYear}년</span></div>
           <div class="overflow-x-auto">
             <table class="w-full text-xs text-right whitespace-nowrap tabular-nums">
-              <thead class="bg-slate-100 text-slate-600 border-b border-slate-200">
-                <tr>
-                  <th class="px-4 py-2.5 text-left">연 / 월</th>
-                  <th class="px-4 py-2.5">발전량 (kWh)</th>
-                  <th class="px-4 py-2.5">발전시간 (시간)</th>
-                  <th class="px-4 py-2.5">일평균발전시간 (시간)</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                ${rows.map(r => `
-                  <tr class="hover:bg-slate-50">
-                    <td class="px-4 py-2 text-left font-medium text-slate-700">${state.filterYear}년 ${r.m}</td>
-                    <td class="px-4 py-2">${fmtNum(r.kwh)}</td>
-                    <td class="px-4 py-2">${r.hr.toFixed(2)}</td>
-                    <td class="px-4 py-2">${r.avgHr.toFixed(2)}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
+              <thead class="bg-slate-100 text-slate-600 border-b border-slate-200"><tr><th class="px-4 py-2.5 text-left">연 / 월</th><th class="px-4 py-2.5">발전량 (kWh)</th><th class="px-4 py-2.5">발전시간 (시간)</th><th class="px-4 py-2.5">일평균발전시간 (시간)</th></tr></thead>
+              <tbody class="divide-y divide-slate-100">${rows.map(r => `<tr class="hover:bg-slate-50"><td class="px-4 py-2 text-left font-medium text-slate-700">${state.filterYear}년 ${r.m}</td><td class="px-4 py-2">${fmtNum(r.kwh)}</td><td class="px-4 py-2">${r.hr.toFixed(2)}</td><td class="px-4 py-2">${r.avgHr.toFixed(2)}</td></tr>`).join('')}</tbody>
               <tfoot class="bg-slate-100 font-bold text-slate-800 border-t border-slate-200">
                 <tr><td class="px-4 py-2 text-left">Sum</td><td class="px-4 py-2">${fmtNum(stKwh.sum)}</td><td class="px-4 py-2">${stHr.sum.toFixed(2)}</td><td class="px-4 py-2">-</td></tr>
                 <tr><td class="px-4 py-2 text-left">Min</td><td class="px-4 py-2">${fmtNum(stKwh.min)}</td><td class="px-4 py-2">${stHr.min.toFixed(2)}</td><td class="px-4 py-2">${stAvg.min.toFixed(2)}</td></tr>
@@ -1385,75 +1120,31 @@ service cloud.firestore {
       `;
       wireGraphTabs(container);
       document.getElementById('inp-year')?.addEventListener('change', (e) => { state.filterYear = e.target.value; renderGraphYearView(container); });
-
       const ctx = document.getElementById('solar-chart');
       if (ctx && window.Chart) {
         state.chartInstance = new window.Chart(ctx, {
-          data: {
-            labels: rows.map(r => [r.m, fmtNum(r.kwh)]),
-            datasets: [
-              { type: 'bar', label: '인버터 (kWh)', data: rows.map(r => r.kwh), backgroundColor: '#fb7185', borderRadius: 4, yAxisID: 'y' },
-              { type: 'line', label: '일평균발전시간 (시간)', data: rows.map(r => r.avgHr), borderColor: '#f59e0b', backgroundColor: '#f59e0b', tension: 0.35, pointRadius: 3, yAxisID: 'y1' },
-              { type: 'line', label: `목표 (${p.targetGenHours}h)`, data: rows.map(() => p.targetGenHours), borderColor: '#7e22ce', borderWidth: 1.5, borderDash: [5,4], pointRadius: 0, yAxisID: 'y1' }
-            ]
-          },
-          options: {
-            responsive: true, maintainAspectRatio: false,
-            scales: {
-              x: { ticks: { autoSkip: false, maxRotation: 0, font: { size: 10 }, color: '#334155' }, title: { display: true, text: '월 / 발전량(kWh)', font: { size: 10 } } },
-              y: { beginAtZero: true, position: 'left', title: { display: true, text: 'kWh' } },
-              y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: '일평균 시간' } }
-            }
-          }
+          data: { labels: rows.map(r => [r.m, fmtNum(r.kwh)]), datasets: [{ type: 'bar', label: '인버터 (kWh)', data: rows.map(r => r.kwh), backgroundColor: '#fb7185', borderRadius: 4, yAxisID: 'y' }, { type: 'line', label: '일평균발전시간 (시간)', data: rows.map(r => r.avgHr), borderColor: '#f59e0b', backgroundColor: '#f59e0b', tension: 0.35, pointRadius: 3, yAxisID: 'y1' }, { type: 'line', label: `목표 (${p.targetGenHours}h)`, data: rows.map(() => p.targetGenHours), borderColor: '#7e22ce', borderWidth: 1.5, borderDash: [5,4], pointRadius: 0, yAxisID: 'y1' }] },
+          options: { responsive: true, maintainAspectRatio: false, scales: { x: { ticks: { autoSkip: false, maxRotation: 0, font: { size: 10 }, color: '#334155' }, title: { display: true, text: '월 / 발전량(kWh)', font: { size: 10 } } }, y: { beginAtZero: true, position: 'left', title: { display: true, text: 'kWh' } }, y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: '일평균 시간' } } } }
         });
       }
     }
 
-    // -------------------------------------------------------------------------
-    // 6. 그래프 (연간발전-전체)
-    // -------------------------------------------------------------------------
     function renderGraphYearTotalView(container) {
       const p = getActivePlant();
-      const rows = p.yearlyRows;
+      const rows = p.yearlyRows || [];
       const stKwh = calcStats(rows.map(r => r.kwh));
       const stHr = calcStats(rows.map(r => r.hr));
       const stAvg = calcStats(rows.map(r => r.avgHr));
-
       container.innerHTML = `
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-lg font-bold text-slate-800">그래프 (연간발전-전체)</h2>
-            <p class="text-xs text-slate-500">기간: <strong class="text-slate-700">2022년 ~ 2026년</strong> · 목표발전시간기준: <strong class="text-purple-700">${p.targetGenHours} 시간</strong></p>
-          </div>
-        </div>
+        <div class="flex flex-wrap items-center justify-between gap-2"><div><h2 class="text-lg font-bold text-slate-800">그래프 (연간발전-전체)</h2><p class="text-xs text-slate-500">기간: <strong class="text-slate-700">2022년 ~ 2026년</strong> · 목표발전시간기준: <strong class="text-purple-700">${p.targetGenHours} 시간</strong></p></div></div>
         ${graphTabStrip('yeartotal')}
-        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
-          <div class="relative h-72 w-full"><canvas id="solar-chart"></canvas></div>
-        </div>
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"><div class="relative h-72 w-full"><canvas id="solar-chart"></canvas></div></div>
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-4 py-3 bg-indigo-50/70 border-b border-slate-200">
-            <span class="text-sm font-bold text-slate-800">리스트 (연간발전-전체) · 2022년 ~ 2026년</span>
-          </div>
+          <div class="px-4 py-3 bg-indigo-50/70 border-b border-slate-200"><span class="text-sm font-bold text-slate-800">리스트 (연간발전-전체) · 2022년 ~ 2026년</span></div>
           <div class="overflow-x-auto">
             <table class="w-full text-xs text-right whitespace-nowrap tabular-nums">
-              <thead class="bg-slate-100 text-slate-600 border-b border-slate-200">
-                <tr>
-                  <th class="px-4 py-2.5 text-left">연도</th>
-                  <th class="px-4 py-2.5">발전량 (kWh)</th>
-                  <th class="px-4 py-2.5">발전시간 (시간)</th>
-                  <th class="px-4 py-2.5">일평균발전시간 (시간)</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                ${rows.map(r => `
-                  <tr class="hover:bg-slate-50">
-                    <td class="px-4 py-2 text-left font-medium text-slate-700">${r.y}</td>
-                    <td class="px-4 py-2">${fmtNum(r.kwh)}</td>
-                    <td class="px-4 py-2">${fmtNum(r.hr, 2)}</td>
-                    <td class="px-4 py-2">${r.avgHr.toFixed(2)}</td>
-                  </tr>
-                `).join('')}
-              </tbody>
+              <thead class="bg-slate-100 text-slate-600 border-b border-slate-200"><tr><th class="px-4 py-2.5 text-left">연도</th><th class="px-4 py-2.5">발전량 (kWh)</th><th class="px-4 py-2.5">발전시간 (시간)</th><th class="px-4 py-2.5">일평균발전시간 (시간)</th></tr></thead>
+              <tbody class="divide-y divide-slate-100">${rows.map(r => `<tr class="hover:bg-slate-50"><td class="px-4 py-2 text-left font-medium text-slate-700">${r.y}</td><td class="px-4 py-2">${fmtNum(r.kwh)}</td><td class="px-4 py-2">${fmtNum(r.hr, 2)}</td><td class="px-4 py-2">${r.avgHr.toFixed(2)}</td></tr>`).join('')}</tbody>
               <tfoot class="bg-slate-100 font-bold text-slate-800 border-t border-slate-200">
                 <tr><td class="px-4 py-2 text-left">Sum</td><td class="px-4 py-2">${fmtNum(stKwh.sum)}</td><td class="px-4 py-2">${fmtNum(stHr.sum, 2)}</td><td class="px-4 py-2">-</td></tr>
                 <tr><td class="px-4 py-2 text-left">Min</td><td class="px-4 py-2">${fmtNum(stKwh.min)}</td><td class="px-4 py-2">${fmtNum(stHr.min, 2)}</td><td class="px-4 py-2">${stAvg.min.toFixed(2)}</td></tr>
@@ -1465,47 +1156,22 @@ service cloud.firestore {
         </div>
       `;
       wireGraphTabs(container);
-
       const ctx = document.getElementById('solar-chart');
       if (ctx && window.Chart) {
         state.chartInstance = new window.Chart(ctx, {
-          data: {
-            labels: rows.map(r => [r.y, fmtNum(r.kwh)]),
-            datasets: [
-              { type: 'bar', label: '인버터 (kWh)', data: rows.map(r => r.kwh), backgroundColor: '#fb7185', borderRadius: 6, yAxisID: 'y' },
-              { type: 'line', label: '일평균발전시간 (시간)', data: rows.map(r => r.avgHr), borderColor: '#f59e0b', backgroundColor: '#f59e0b', tension: 0.35, pointRadius: 3.5, yAxisID: 'y1' },
-              { type: 'line', label: `목표 (${p.targetGenHours}h)`, data: rows.map(() => p.targetGenHours), borderColor: '#7e22ce', borderWidth: 1.5, borderDash: [5,4], pointRadius: 0, yAxisID: 'y1' }
-            ]
-          },
-          options: {
-            responsive: true, maintainAspectRatio: false,
-            scales: {
-              x: { ticks: { autoSkip: false, maxRotation: 0, font: { size: 11 }, color: '#334155' }, title: { display: true, text: '연도 / 발전량(kWh)', font: { size: 10 } } },
-              y: { beginAtZero: true, position: 'left', title: { display: true, text: 'kWh' } },
-              y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: '일평균 시간' } }
-            }
-          }
+          data: { labels: rows.map(r => [r.y, fmtNum(r.kwh)]), datasets: [{ type: 'bar', label: '인버터 (kWh)', data: rows.map(r => r.kwh), backgroundColor: '#fb7185', borderRadius: 6, yAxisID: 'y' }, { type: 'line', label: '일평균발전시간 (시간)', data: rows.map(r => r.avgHr), borderColor: '#f59e0b', backgroundColor: '#f59e0b', tension: 0.35, pointRadius: 3.5, yAxisID: 'y1' }, { type: 'line', label: `목표 (${p.targetGenHours}h)`, data: rows.map(() => p.targetGenHours), borderColor: '#7e22ce', borderWidth: 1.5, borderDash: [5,4], pointRadius: 0, yAxisID: 'y1' }] },
+          options: { responsive: true, maintainAspectRatio: false, scales: { x: { ticks: { autoSkip: false, maxRotation: 0, font: { size: 11 }, color: '#334155' }, title: { display: true, text: '연도 / 발전량(kWh)', font: { size: 10 } } }, y: { beginAtZero: true, position: 'left', title: { display: true, text: 'kWh' } }, y1: { beginAtZero: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: '일평균 시간' } } } }
         });
       }
     }
 
-    // -------------------------------------------------------------------------
-    // 7. 보고서 (인버터 SUNGROW SG110CX) - MPPT 1~9 + RS/ST/TR + Hz/PF + Temp/kW + Cum
-    // -------------------------------------------------------------------------
     function renderReportInverterView(container) {
       const p = getActivePlant();
-      const rows = p.invReport;
-      const mpptAgg = (idx, pairIdx, fn) => {
-        const st = calcStats(rows.map(r => r.mppt[idx][pairIdx]));
-        return st[fn].toFixed(1);
-      };
-
+      const rows = p.invReport || [];
+      const mpptAgg = (idx, pairIdx, fn) => calcStats(rows.map(r => r.mppt[idx][pairIdx]))[fn].toFixed(1);
       container.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-lg font-bold text-slate-800">보고서 (인버터 ${p.model})</h2>
-            <p class="text-xs text-slate-500">조회기간: <strong class="text-slate-700">${state.filterStartDate} ~ ${state.filterEndDate}</strong> · 60분 간격</p>
-          </div>
+          <div><h2 class="text-lg font-bold text-slate-800">보고서 (인버터 ${p.model})</h2><p class="text-xs text-slate-500">조회기간: <strong class="text-slate-700">${state.filterStartDate} ~ ${state.filterEndDate}</strong> · 60분 간격</p></div>
           <div class="flex flex-wrap items-center gap-2 no-print">
             <input id="inv-start" type="date" value="${state.filterStartDate}" class="px-2 py-1 text-xs border border-slate-300 rounded-lg bg-white" />
             <span class="text-xs text-slate-400">~</span>
@@ -1514,7 +1180,6 @@ service cloud.firestore {
             <button id="btn-inv-print" type="button" class="px-3 py-1.5 text-xs font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700">인쇄</button>
           </div>
         </div>
-
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
           <table class="w-full text-[11px] text-right whitespace-nowrap tabular-nums">
             <thead>
@@ -1526,67 +1191,26 @@ service cloud.firestore {
               </tr>
               <tr class="bg-blue-800 text-blue-50 text-[10px]">
                 ${Array.from({ length: 9 }, (_, i) => `<th class="px-2 py-1.5 border-r border-blue-700">${i+1}전압<br/>${i+1}전류</th>`).join('')}
-                <th class="px-2 py-1.5 border-r border-blue-700">RS전압<br/>R전류</th>
-                <th class="px-2 py-1.5 border-r border-blue-700">ST전압<br/>S전류</th>
-                <th class="px-2 py-1.5 border-r border-blue-700">TR전압<br/>T전류</th>
-                <th class="px-2 py-1.5 border-r border-blue-700">주파수<br/>역률</th>
-                <th class="px-2 py-1.5 border-r border-blue-700">내부온도<br/>현재전력</th>
+                <th class="px-2 py-1.5 border-r border-blue-700">RS전압<br/>R전류</th><th class="px-2 py-1.5 border-r border-blue-700">ST전압<br/>S전류</th><th class="px-2 py-1.5 border-r border-blue-700">TR전압<br/>T전류</th><th class="px-2 py-1.5 border-r border-blue-700">주파수<br/>역률</th><th class="px-2 py-1.5 border-r border-blue-700">내부온도<br/>현재전력</th>
               </tr>
             </thead>
-            <tbody class="divide-y divide-slate-200">
-              ${rows.map((r, idx) => `
-                <tr class="${idx % 2 === 1 ? 'bg-cyan-50/40' : 'bg-white'} hover:bg-blue-50/40">
-                  <td class="px-2.5 py-2 text-left font-semibold text-slate-700 border-r border-slate-200 sticky left-0 ${idx % 2 === 1 ? 'bg-cyan-50' : 'bg-white'}">${r.ts}</td>
-                  ${r.mppt.map(([v, a]) => `<td class="px-2 py-1.5 border-r border-slate-100"><div class="text-slate-700">${v.toFixed(1)}</div><div class="text-slate-400">${a === 0 ? '0' : a.toFixed(1)}</div></td>`).join('')}
-                  <td class="px-2 py-1.5 border-r border-slate-100"><div>${r.rs[0].toFixed(1)}</div><div class="text-slate-500">${r.rs[1].toFixed(1)}</div></td>
-                  <td class="px-2 py-1.5 border-r border-slate-100"><div>${r.st[0].toFixed(1)}</div><div class="text-slate-500">${r.st[1].toFixed(1)}</div></td>
-                  <td class="px-2 py-1.5 border-r border-slate-100"><div>${r.tr[0].toFixed(1)}</div><div class="text-slate-500">${r.tr[1].toFixed(1)}</div></td>
-                  <td class="px-2 py-1.5 border-r border-slate-100"><div>${r.hz.toFixed(1)}</div><div class="text-slate-500">${r.pf.toFixed(1)}</div></td>
-                  <td class="px-2 py-1.5 border-r border-slate-100"><div>${r.temp.toFixed(1)}</div><div class="font-bold text-blue-700">${r.kw.toFixed(1)}</div></td>
-                  <td class="px-2.5 py-2 font-semibold text-slate-800">${fmtNum(r.cum)}</td>
-                </tr>
-              `).join('')}
-            </tbody>
-            <tfoot class="bg-slate-200/80 font-bold text-slate-800 border-t-2 border-slate-300">
-              ${[['Min','min'],['Average','avg'],['Max','max']].map(([lbl, fn]) => `
-                <tr class="border-t border-slate-300">
-                  <td class="px-2.5 py-1.5 text-center border-r border-slate-300 sticky left-0 bg-slate-200">${lbl}</td>
-                  ${Array.from({ length: 9 }, (_, i) => `<td class="px-2 py-1 border-r border-slate-300"><div>${mpptAgg(i,0,fn)}</div><div class="text-slate-600">${mpptAgg(i,1,fn)}</div></td>`).join('')}
-                  <td class="px-2 py-1 border-r border-slate-300"><div>${calcStats(rows.map(r=>r.rs[0]))[fn].toFixed(1)}</div><div>${calcStats(rows.map(r=>r.rs[1]))[fn].toFixed(1)}</div></td>
-                  <td class="px-2 py-1 border-r border-slate-300"><div>${calcStats(rows.map(r=>r.st[0]))[fn].toFixed(1)}</div><div>${calcStats(rows.map(r=>r.st[1]))[fn].toFixed(1)}</div></td>
-                  <td class="px-2 py-1 border-r border-slate-300"><div>${calcStats(rows.map(r=>r.tr[0]))[fn].toFixed(1)}</div><div>${calcStats(rows.map(r=>r.tr[1]))[fn].toFixed(1)}</div></td>
-                  <td class="px-2 py-1 border-r border-slate-300"><div>${calcStats(rows.map(r=>r.hz))[fn].toFixed(1)}</div><div>${calcStats(rows.map(r=>r.pf))[fn].toFixed(1)}</div></td>
-                  <td class="px-2 py-1 border-r border-slate-300"><div>${calcStats(rows.map(r=>r.temp))[fn].toFixed(1)}</div><div>${calcStats(rows.map(r=>r.kw))[fn].toFixed(1)}</div></td>
-                  <td class="px-2 py-1 text-center">-</td>
-                </tr>
-              `).join('')}
-            </tfoot>
+            <tbody class="divide-y divide-slate-200">${rows.map((r, idx) => `<tr class="${idx % 2 === 1 ? 'bg-cyan-50/40' : 'bg-white'} hover:bg-blue-50/40"><td class="px-2.5 py-2 text-left font-semibold text-slate-700 border-r border-slate-200 sticky left-0 ${idx % 2 === 1 ? 'bg-cyan-50' : 'bg-white'}">${r.ts}</td>${r.mppt.map(([v, a]) => `<td class="px-2 py-1.5 border-r border-slate-100"><div class="text-slate-700">${v.toFixed(1)}</div><div class="text-slate-400">${a === 0 ? '0' : a.toFixed(1)}</div></td>`).join('')}<td class="px-2 py-1.5 border-r border-slate-100"><div>${r.rs[0].toFixed(1)}</div><div class="text-slate-500">${r.rs[1].toFixed(1)}</div></td><td class="px-2 py-1.5 border-r border-slate-100"><div>${r.st[0].toFixed(1)}</div><div class="text-slate-500">${r.st[1].toFixed(1)}</div></td><td class="px-2 py-1.5 border-r border-slate-100"><div>${r.tr[0].toFixed(1)}</div><div class="text-slate-500">${r.tr[1].toFixed(1)}</div></td><td class="px-2 py-1.5 border-r border-slate-100"><div>${r.hz.toFixed(1)}</div><div class="text-slate-500">${r.pf.toFixed(1)}</div></td><td class="px-2 py-1.5 border-r border-slate-100"><div>${r.temp.toFixed(1)}</div><div class="font-bold text-blue-700">${r.kw.toFixed(1)}</div></td><td class="px-2.5 py-2 font-semibold text-slate-800">${fmtNum(r.cum)}</td></tr>`).join('')}</tbody>
+            <tfoot class="bg-slate-200/80 font-bold text-slate-800 border-t-2 border-slate-300">${[['Min','min'],['Average','avg'],['Max','max']].map(([lbl, fn]) => `<tr class="border-t border-slate-300"><td class="px-2.5 py-1.5 text-center border-r border-slate-300 sticky left-0 bg-slate-200">${lbl}</td>${Array.from({ length: 9 }, (_, i) => `<td class="px-2 py-1 border-r border-slate-300"><div>${mpptAgg(i,0,fn)}</div><div class="text-slate-600">${mpptAgg(i,1,fn)}</div></td>`).join('')}<td class="px-2 py-1 border-r border-slate-300"><div>${calcStats(rows.map(r=>r.rs[0]))[fn].toFixed(1)}</div><div>${calcStats(rows.map(r=>r.rs[1]))[fn].toFixed(1)}</div></td><td class="px-2 py-1 border-r border-slate-300"><div>${calcStats(rows.map(r=>r.st[0]))[fn].toFixed(1)}</div><div>${calcStats(rows.map(r=>r.st[1]))[fn].toFixed(1)}</div></td><td class="px-2 py-1 border-r border-slate-300"><div>${calcStats(rows.map(r=>r.tr[0]))[fn].toFixed(1)}</div><div>${calcStats(rows.map(r=>r.tr[1]))[fn].toFixed(1)}</div></td><td class="px-2 py-1 border-r border-slate-300"><div>${calcStats(rows.map(r=>r.hz))[fn].toFixed(1)}</div><div>${calcStats(rows.map(r=>r.pf))[fn].toFixed(1)}</div></td><td class="px-2 py-1 border-r border-slate-300"><div>${calcStats(rows.map(r=>r.temp))[fn].toFixed(1)}</div><div>${calcStats(rows.map(r=>r.kw))[fn].toFixed(1)}</div></td><td class="px-2 py-1 text-center">-</td></tr>`).join('')}</tfoot>
           </table>
         </div>
       `;
-
       document.getElementById('inv-start')?.addEventListener('change', e => { state.filterStartDate = e.target.value; renderReportInverterView(container); });
       document.getElementById('inv-end')?.addEventListener('change', e => { state.filterEndDate = e.target.value; renderReportInverterView(container); });
       document.getElementById('btn-inv-print')?.addEventListener('click', () => window.print());
-      document.getElementById('btn-inv-csv')?.addEventListener('click', () => {
-        const hdr = '시간,RS전압,R전류,ST전압,S전류,TR전압,T전류,주파수(Hz),역률(%),내부온도(C),현재전력(kW),누적발전량(kWh)';
-        const body = rows.map(r => `${r.ts},${r.rs[0]},${r.rs[1]},${r.st[0]},${r.st[1]},${r.tr[0]},${r.tr[1]},${r.hz},${r.pf},${r.temp},${r.kw},${r.cum}`);
-        copyText([hdr, ...body].join('\n'), '인버터 보고서 CSV가 복사되었습니다.');
-      });
+      document.getElementById('btn-inv-csv')?.addEventListener('click', () => copyText(['시간,RS전압,R전류,ST전압,S전류,TR전압,T전류,주파수(Hz),역률(%),내부온도(C),현재전력(kW),누적발전량(kWh)', ...rows.map(r => `${r.ts},${r.rs[0]},${r.rs[1]},${r.st[0]},${r.st[1]},${r.tr[0]},${r.tr[1]},${r.hz},${r.pf},${r.temp},${r.kw},${r.cum}`)].join('\n'), '인버터 보고서 CSV가 복사되었습니다.'));
     }
 
-    // -------------------------------------------------------------------------
-    // 8. 보고서 (접속반 SUNGROW SG110CX - ch 1 ~ ch 18)
-    // -------------------------------------------------------------------------
     function renderReportJbView(container) {
       const p = getActivePlant();
-      const rows = p.jbReport;
+      const rows = p.jbReport || [];
       container.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-lg font-bold text-slate-800">보고서 (접속반 ${p.model})</h2>
-            <p class="text-xs text-slate-500">조회기간: <strong class="text-slate-700">${state.filterStartDate} ~ ${state.filterEndDate}</strong> · 60분 간격 · ch 1 ~ ch 18 (A)</p>
-          </div>
+          <div><h2 class="text-lg font-bold text-slate-800">보고서 (접속반 ${p.model})</h2><p class="text-xs text-slate-500">조회기간: <strong class="text-slate-700">${state.filterStartDate} ~ ${state.filterEndDate}</strong> · 60분 간격 · ch 1 ~ ch 18 (A)</p></div>
           <div class="flex flex-wrap items-center gap-2 no-print">
             <input id="jb-start" type="date" value="${state.filterStartDate}" class="px-2 py-1 text-xs border border-slate-300 rounded-lg bg-white" />
             <span class="text-xs text-slate-400">~</span>
@@ -1595,58 +1219,25 @@ service cloud.firestore {
             <button id="btn-jb-print" type="button" class="px-3 py-1.5 text-xs font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700">인쇄</button>
           </div>
         </div>
-
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
           <table class="w-full text-[11px] text-right whitespace-nowrap tabular-nums">
-            <thead class="bg-blue-900 text-white">
-              <tr>
-                <th class="px-2.5 py-2.5 text-center sticky left-0 bg-blue-900 border-r border-blue-800">날짜 / 시간</th>
-                ${Array.from({ length: 18 }, (_, i) => `<th class="px-2 py-2.5">ch ${i + 1}<br/><span class="font-normal text-blue-200 text-[10px]">A</span></th>`).join('')}
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-200">
-              ${rows.map((r, idx) => `
-                <tr class="${idx % 2 === 1 ? 'bg-cyan-50/40' : 'bg-white'} hover:bg-blue-50/40">
-                  <td class="px-2.5 py-2 text-left font-semibold text-slate-700 sticky left-0 border-r border-slate-200 ${idx % 2 === 1 ? 'bg-cyan-50' : 'bg-white'}">${r.ts}</td>
-                  ${r.ch.map(v => `<td class="px-2 py-2 ${v === 0 ? 'text-slate-300' : 'text-slate-800'}">${v === 0 ? '0' : v.toFixed(1)}</td>`).join('')}
-                </tr>
-              `).join('')}
-            </tbody>
-            <tfoot class="bg-slate-200/80 font-bold text-slate-800 border-t-2 border-slate-300">
-              ${[['Min','min'],['Average','avg'],['Max','max']].map(([lbl, fn]) => `
-                <tr class="border-t border-slate-300">
-                  <td class="px-2.5 py-1.5 text-center sticky left-0 bg-slate-200 border-r border-slate-300">${lbl}</td>
-                  ${Array.from({ length: 18 }, (_, i) => `<td class="px-2 py-1.5">${calcStats(rows.map(r => r.ch[i]))[fn].toFixed(1)}</td>`).join('')}
-                </tr>
-              `).join('')}
-            </tfoot>
+            <thead class="bg-blue-900 text-white"><tr><th class="px-2.5 py-2.5 text-center sticky left-0 bg-blue-900 border-r border-blue-800">날짜 / 시간</th>${Array.from({ length: 18 }, (_, i) => `<th class="px-2 py-2.5">ch ${i + 1}<br/><span class="font-normal text-blue-200 text-[10px]">A</span></th>`).join('')}</tr></thead>
+            <tbody class="divide-y divide-slate-200">${rows.map((r, idx) => `<tr class="${idx % 2 === 1 ? 'bg-cyan-50/40' : 'bg-white'} hover:bg-blue-50/40"><td class="px-2.5 py-2 text-left font-semibold text-slate-700 sticky left-0 border-r border-slate-200 ${idx % 2 === 1 ? 'bg-cyan-50' : 'bg-white'}">${r.ts}</td>${r.ch.map(v => `<td class="px-2 py-2 ${v === 0 ? 'text-slate-300' : 'text-slate-800'}">${v === 0 ? '0' : v.toFixed(1)}</td>`).join('')}</tr>`).join('')}</tbody>
+            <tfoot class="bg-slate-200/80 font-bold text-slate-800 border-t-2 border-slate-300">${[['Min','min'],['Average','avg'],['Max','max']].map(([lbl, fn]) => `<tr class="border-t border-slate-300"><td class="px-2.5 py-1.5 text-center sticky left-0 bg-slate-200 border-r border-slate-300">${lbl}</td>${Array.from({ length: 18 }, (_, i) => `<td class="px-2 py-1.5">${calcStats(rows.map(r => r.ch[i]))[fn].toFixed(1)}</td>`).join('')}</tr>`).join('')}</tfoot>
           </table>
         </div>
       `;
-
       document.getElementById('jb-start')?.addEventListener('change', e => { state.filterStartDate = e.target.value; renderReportJbView(container); });
       document.getElementById('jb-end')?.addEventListener('change', e => { state.filterEndDate = e.target.value; renderReportJbView(container); });
       document.getElementById('btn-jb-print')?.addEventListener('click', () => window.print());
-      document.getElementById('btn-jb-csv')?.addEventListener('click', () => {
-        const hdr = ['시간', ...Array.from({ length: 18 }, (_, i) => `ch${i+1}(A)`)].join(',');
-        const body = rows.map(r => [r.ts, ...r.ch].join(','));
-        copyText([hdr, ...body].join('\n'), '접속반 18ch 보고서 CSV가 복사되었습니다.');
-      });
+      document.getElementById('btn-jb-csv')?.addEventListener('click', () => copyText([['시간', ...Array.from({ length: 18 }, (_, i) => `ch${i+1}(A)`)].join(','), ...rows.map(r => [r.ts, ...r.ch].join(','))].join('\n'), '접속반 18ch 보고서 CSV가 복사되었습니다.'));
     }
 
-    // -------------------------------------------------------------------------
-    // 9. 보고서 (Fault Log)
-    // -------------------------------------------------------------------------
     function renderAlarmView(container) {
       const p = getActivePlant();
       const faultOptions = [...new Set(state.smsAlarmItems.map(i => i.label))];
       const threshold = Math.max(2, Number(state.runAnomalyThreshold) || 2);
-
-      // Compute daily RUN / STOP counts across all logs in selected date range
-      const dateLogs = p.faultLogs.filter(f => {
-        const d = f.start.slice(0, 10);
-        return d >= state.faultStartDate && d <= state.faultEndDate;
-      });
+      const dateLogs = (p.faultLogs || []).filter(f => { const d = f.start.slice(0, 10); return d >= state.faultStartDate && d <= state.faultEndDate; });
       const dailyCounts = {};
       dateLogs.forEach(f => {
         const d = f.start.slice(0, 10);
@@ -1658,257 +1249,90 @@ service cloud.firestore {
       const anomalyDays = Object.entries(dailyCounts).filter(([, c]) => c.run >= threshold || c.stop >= threshold);
       const anomalyDateSet = new Set(anomalyDays.map(([d]) => d));
       const normalDayCount = Math.max(0, Object.keys(dailyCounts).length - anomalyDays.length);
-
       const filtered = dateLogs.filter(f => {
         const d = f.start.slice(0, 10);
         const isRunStop = f.content === 'RUN/STOP' || f.status === 'RUN' || f.status === 'STOP';
         const isAnomalyDay = anomalyDateSet.has(d);
-        const catOk = state.faultCategoryFilter === 'all'
-          || (state.faultCategoryFilter === 'Run/Stop' && isRunStop)
-          || (state.faultCategoryFilter === 'Fault' && !isRunStop);
+        const catOk = state.faultCategoryFilter === 'all' || (state.faultCategoryFilter === 'Run/Stop' && isRunStop) || (state.faultCategoryFilter === 'Fault' && !isRunStop);
         const contentOk = state.faultContentFilter === 'all' || f.content === state.faultContentFilter;
-        const stOk = state.faultStatusFilter === 'all'
-          || (state.faultStatusFilter === 'alarm_only' && !isRunStop)
-          || (state.faultStatusFilter === 'run_anomaly' && isRunStop && isAnomalyDay)
-          || f.status === state.faultStatusFilter;
+        const stOk = state.faultStatusFilter === 'all' || (state.faultStatusFilter === 'alarm_only' && !isRunStop) || (state.faultStatusFilter === 'run_anomaly' && isRunStop && isAnomalyDay) || f.status === state.faultStatusFilter;
         return catOk && contentOk && stOk;
       });
-
       container.innerHTML = `
         <div class="space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 class="text-lg font-bold text-slate-800">보고서 (Fault Log)</h2>
-              <p class="text-xs text-slate-500">날짜검색: <strong class="text-slate-700">${state.faultStartDate} ~ ${state.faultEndDate}</strong> (${filtered.length}건)</p>
-            </div>
+            <div><h2 class="text-lg font-bold text-slate-800">보고서 (Fault Log)</h2><p class="text-xs text-slate-500">날짜검색: <strong class="text-slate-700">${state.faultStartDate} ~ ${state.faultEndDate}</strong> (${filtered.length}건)</p></div>
             <div class="flex flex-wrap items-center gap-2 no-print">
               <input id="fault-start" type="date" value="${state.faultStartDate}" class="px-2 py-1 text-xs border border-slate-300 rounded-lg bg-white" />
               <span class="text-xs text-slate-400">~</span>
               <input id="fault-end" type="date" value="${state.faultEndDate}" class="px-2 py-1 text-xs border border-slate-300 rounded-lg bg-white" />
             </div>
           </div>
-
-          <!-- Daily RUN/STOP Repeat Anomaly Summary Card -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-            <div class="bg-white rounded-xl border border-slate-200 p-3.5 flex items-center justify-between">
-              <div>
-                <div class="text-[11px] font-semibold text-slate-500">정상 운전 일수 (하루 RUN 1회 이하)</div>
-                <div class="text-lg font-extrabold text-emerald-700 mt-0.5">${normalDayCount}일</div>
-              </div>
-              <span class="px-2 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">정상</span>
-            </div>
-            <div class="bg-white rounded-xl border ${anomalyDays.length > 0 ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200'} p-3.5 flex items-center justify-between">
-              <div>
-                <div class="text-[11px] font-semibold ${anomalyDays.length > 0 ? 'text-rose-700' : 'text-slate-500'}">재기동 이상 의심 (하루 ${threshold}회↑)</div>
-                <div class="text-lg font-extrabold ${anomalyDays.length > 0 ? 'text-rose-600' : 'text-slate-800'} mt-0.5">${anomalyDays.length}일</div>
-              </div>
-              <span class="px-2 py-1 rounded-full text-[11px] font-bold ${anomalyDays.length > 0 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-500'}">${anomalyDays.length > 0 ? '점검 필요' : '이상 없음'}</span>
-            </div>
-            <div class="bg-white rounded-xl border border-slate-200 p-3.5 flex items-center justify-between gap-2 no-print">
-              <div>
-                <div class="text-[11px] font-semibold text-slate-500">이상 감지 기준 (일일 RUN/STOP)</div>
-                <div class="text-[11px] text-slate-400 mt-0.5">하루 반복 횟수 초과 시 경보 표시</div>
-              </div>
-              <select id="fault-threshold-sel" aria-label="일일 반복 이상 기준" class="px-2 py-1 text-xs font-bold border border-slate-300 rounded-lg bg-white shrink-0">
-                ${[2,3,4,5].map(n => `<option value="${n}" ${threshold === n ? 'selected' : ''}>${n}회 이상</option>`).join('')}
-              </select>
-            </div>
+            <div class="bg-white rounded-xl border border-slate-200 p-3.5 flex items-center justify-between"><div><div class="text-[11px] font-semibold text-slate-500">정상 운전 일수 (하루 RUN 1회 이하)</div><div class="text-lg font-extrabold text-emerald-700 mt-0.5">${normalDayCount}일</div></div><span class="px-2 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700">정상</span></div>
+            <div class="bg-white rounded-xl border ${anomalyDays.length > 0 ? 'border-rose-300 bg-rose-50/40' : 'border-slate-200'} p-3.5 flex items-center justify-between"><div><div class="text-[11px] font-semibold ${anomalyDays.length > 0 ? 'text-rose-700' : 'text-slate-500'}">재기동 이상 의심 (하루 ${threshold}회↑)</div><div class="text-lg font-extrabold ${anomalyDays.length > 0 ? 'text-rose-600' : 'text-slate-800'} mt-0.5">${anomalyDays.length}일</div></div><span class="px-2 py-1 rounded-full text-[11px] font-bold ${anomalyDays.length > 0 ? 'bg-rose-100 text-rose-700' : 'bg-slate-100 text-slate-500'}">${anomalyDays.length > 0 ? '점검 필요' : '이상 없음'}</span></div>
+            <div class="bg-white rounded-xl border border-slate-200 p-3.5 flex items-center justify-between gap-2 no-print"><div><div class="text-[11px] font-semibold text-slate-500">이상 감지 기준 (일일 RUN/STOP)</div><div class="text-[11px] text-slate-400 mt-0.5">하루 반복 횟수 초과 시 경보 표시</div></div><select id="fault-threshold-sel" class="px-2 py-1 text-xs font-bold border border-slate-300 rounded-lg bg-white shrink-0">${[2,3,4,5].map(n => `<option value="${n}" ${threshold === n ? 'selected' : ''}>${n}회 이상</option>`).join('')}</select></div>
           </div>
-
-          <!-- Filter Combo Boxes: -구분-, --FAULT내용선택--, 완료여부 -->
           <div class="bg-white rounded-xl border border-slate-200 p-3 flex flex-wrap items-center gap-2 no-print">
-            <select id="fault-cat-sel" aria-label="구분 선택" class="px-2.5 py-1.5 text-xs font-semibold border border-slate-300 rounded-lg bg-white">
-              <option value="all" ${state.faultCategoryFilter === 'all' ? 'selected' : ''}>-구분- (전체)</option>
-              <option value="Fault" ${state.faultCategoryFilter === 'Fault' ? 'selected' : ''}>Fault (알람만)</option>
-              <option value="Run/Stop" ${state.faultCategoryFilter === 'Run/Stop' ? 'selected' : ''}>Run/Stop</option>
-            </select>
-
-            <select id="fault-content-sel" aria-label="FAULT 내용 선택" class="px-2.5 py-1.5 text-xs font-semibold border border-slate-300 rounded-lg bg-white max-w-full sm:max-w-xs">
-              <option value="all" ${state.faultContentFilter === 'all' ? 'selected' : ''}>--FAULT내용선택--</option>
-              ${faultOptions.map(lbl => `<option value="${lbl}" ${state.faultContentFilter === lbl ? 'selected' : ''}>${lbl}</option>`).join('')}
-              <option value="RUN/STOP" ${state.faultContentFilter === 'RUN/STOP' ? 'selected' : ''}>RUN/STOP</option>
-            </select>
-
-            <select id="fault-status-sel" aria-label="완료여부 선택" class="px-2.5 py-1.5 text-xs font-semibold border border-slate-300 rounded-lg bg-white">
-              <option value="all" ${state.faultStatusFilter === 'all' ? 'selected' : ''}>-완료여부- (전체)</option>
-              <option value="alarm_only" ${state.faultStatusFilter === 'alarm_only' ? 'selected' : ''}>알람만 (RUN/STOP 제외)</option>
-              <option value="run_anomaly" ${state.faultStatusFilter === 'run_anomaly' ? 'selected' : ''}>이상 의심만 (하루 RUN 반복)</option>
-              <option value="STOP" ${state.faultStatusFilter === 'STOP' ? 'selected' : ''}>STOP</option>
-              <option value="RUN" ${state.faultStatusFilter === 'RUN' ? 'selected' : ''}>RUN</option>
-            </select>
-
+            <select id="fault-cat-sel" class="px-2.5 py-1.5 text-xs font-semibold border border-slate-300 rounded-lg bg-white"><option value="all" ${state.faultCategoryFilter === 'all' ? 'selected' : ''}>-구분- (전체)</option><option value="Fault" ${state.faultCategoryFilter === 'Fault' ? 'selected' : ''}>Fault (알람만)</option><option value="Run/Stop" ${state.faultCategoryFilter === 'Run/Stop' ? 'selected' : ''}>Run/Stop</option></select>
+            <select id="fault-content-sel" class="px-2.5 py-1.5 text-xs font-semibold border border-slate-300 rounded-lg bg-white max-w-full sm:max-w-xs"><option value="all" ${state.faultContentFilter === 'all' ? 'selected' : ''}>--FAULT내용선택--</option>${faultOptions.map(lbl => `<option value="${lbl}" ${state.faultContentFilter === lbl ? 'selected' : ''}>${lbl}</option>`).join('')}<option value="RUN/STOP" ${state.faultContentFilter === 'RUN/STOP' ? 'selected' : ''}>RUN/STOP</option></select>
+            <select id="fault-status-sel" class="px-2.5 py-1.5 text-xs font-semibold border border-slate-300 rounded-lg bg-white"><option value="all" ${state.faultStatusFilter === 'all' ? 'selected' : ''}>-완료여부- (전체)</option><option value="alarm_only" ${state.faultStatusFilter === 'alarm_only' ? 'selected' : ''}>알람만 (RUN/STOP 제외)</option><option value="run_anomaly" ${state.faultStatusFilter === 'run_anomaly' ? 'selected' : ''}>이상 의심만 (하루 RUN 반복)</option><option value="STOP" ${state.faultStatusFilter === 'STOP' ? 'selected' : ''}>STOP</option><option value="RUN" ${state.faultStatusFilter === 'RUN' ? 'selected' : ''}>RUN</option></select>
             <button id="btn-fault-reset" type="button" class="px-2.5 py-1.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-lg">초기화</button>
           </div>
         </div>
-
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
           <table class="w-full text-xs text-center whitespace-nowrap tabular-nums">
-            <thead class="bg-blue-900 text-white">
-              <tr>
-                <th class="px-3 py-2.5">번호</th>
-                <th class="px-3 py-2.5">발생시각 (날짜)</th>
-                <th class="px-3 py-2.5">종료시각</th>
-                <th class="px-3 py-2.5">완료여부</th>
-                <th class="px-3 py-2.5">진단 (재기동)</th>
-                <th class="px-3 py-2.5">장비구분</th>
-                <th class="px-3 py-2.5">내용</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-200">
-              ${filtered.length === 0 ? `<tr><td colspan="7" class="py-8 text-slate-400">선택한 조건에 해당하는 알람/이상 이력이 없습니다.</td></tr>` : filtered.map((f, idx) => {
-                const d = f.start.slice(0, 10);
-                const cnt = dailyCounts[d] || { run: 0, stop: 0 };
-                const isAnomalyDay = anomalyDateSet.has(d);
-                return `
-                  <tr class="${isAnomalyDay ? 'bg-rose-50/70' : (idx % 2 === 1 ? 'bg-cyan-50/40' : 'bg-white')} hover:bg-blue-50/40">
-                    <td class="px-3 py-2 text-slate-600">${f.no}</td>
-                    <td class="px-3 py-2 font-medium text-slate-800">${f.start}</td>
-                    <td class="px-3 py-2 text-slate-400">${f.end || '-'}</td>
-                    <td class="px-3 py-2 font-bold ${f.status === 'STOP' ? 'text-rose-600' : f.status === 'RUN' ? 'text-emerald-700' : 'text-amber-700'}">${f.status}</td>
-                    <td class="px-3 py-2">
-                      ${isAnomalyDay
-                        ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">이상 의심 (RUN ${cnt.run}/STOP ${cnt.stop})</span>`
-                        : `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700">정상 (${cnt.run}/${cnt.stop})</span>`
-                      }
-                    </td>
-                    <td class="px-3 py-2 text-slate-700">${f.device}</td>
-                    <td class="px-3 py-2 text-slate-700">${f.content}</td>
-                  </tr>
-                `;
-              }).join('')}
-            </tbody>
+            <thead class="bg-blue-900 text-white"><tr><th class="px-3 py-2.5">번호</th><th class="px-3 py-2.5">발생시각 (날짜)</th><th class="px-3 py-2.5">종료시각</th><th class="px-3 py-2.5">완료여부</th><th class="px-3 py-2.5">진단 (재기동)</th><th class="px-3 py-2.5">장비구분</th><th class="px-3 py-2.5">내용</th></tr></thead>
+            <tbody class="divide-y divide-slate-200">${filtered.length === 0 ? `<tr><td colspan="7" class="py-8 text-slate-400">선택한 조건에 해당하는 알람/이상 이력이 없습니다.</td></tr>` : filtered.map((f, idx) => {
+              const d = f.start.slice(0, 10);
+              const cnt = dailyCounts[d] || { run: 0, stop: 0 };
+              const isAnomalyDay = anomalyDateSet.has(d);
+              return `<tr class="${isAnomalyDay ? 'bg-rose-50/70' : (idx % 2 === 1 ? 'bg-cyan-50/40' : 'bg-white')} hover:bg-blue-50/40"><td class="px-3 py-2 text-slate-600">${f.no}</td><td class="px-3 py-2 font-medium text-slate-800">${f.start}</td><td class="px-3 py-2 text-slate-400">${f.end || '-'}</td><td class="px-3 py-2 font-bold ${f.status === 'STOP' ? 'text-rose-600' : f.status === 'RUN' ? 'text-emerald-700' : 'text-amber-700'}">${f.status}</td><td class="px-3 py-2">${isAnomalyDay ? `<span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700">이상 의심 (RUN ${cnt.run}/STOP ${cnt.stop})</span>` : `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700">정상 (${cnt.run}/${cnt.stop})</span>`}</td><td class="px-3 py-2 text-slate-700">${f.device}</td><td class="px-3 py-2 text-slate-700">${f.content}</td></tr>`;
+            }).join('')}</tbody>
           </table>
         </div>
       `;
-
       document.getElementById('fault-threshold-sel')?.addEventListener('change', e => { state.runAnomalyThreshold = Number(e.target.value) || 2; renderAlarmView(container); });
       document.getElementById('fault-cat-sel')?.addEventListener('change', e => { state.faultCategoryFilter = e.target.value; renderAlarmView(container); });
       document.getElementById('fault-content-sel')?.addEventListener('change', e => { state.faultContentFilter = e.target.value; renderAlarmView(container); });
       document.getElementById('fault-status-sel')?.addEventListener('change', e => { state.faultStatusFilter = e.target.value; renderAlarmView(container); });
       document.getElementById('fault-start')?.addEventListener('change', e => { state.faultStartDate = e.target.value; renderAlarmView(container); });
       document.getElementById('fault-end')?.addEventListener('change', e => { state.faultEndDate = e.target.value; renderAlarmView(container); });
-      document.getElementById('btn-fault-reset')?.addEventListener('click', () => {
-        state.faultCategoryFilter = 'all';
-        state.faultContentFilter = 'all';
-        state.faultStatusFilter = 'all';
-        renderAlarmView(container);
-      });
+      document.getElementById('btn-fault-reset')?.addEventListener('click', () => { state.faultCategoryFilter = 'all'; state.faultContentFilter = 'all'; state.faultStatusFilter = 'all'; renderAlarmView(container); });
     }
 
-    // -------------------------------------------------------------------------
-    // 10. 환경설정 (Real fields + Firebase Integration)
-    // -------------------------------------------------------------------------
     function renderSettingView(container) {
       const p = getActivePlant();
       container.innerHTML = `
-        <div>
-          <h2 class="text-lg font-bold text-slate-800">환경설정</h2>
-          <p class="text-xs text-slate-500">기준일자: ${state.filterDate} · 발전소 기준값 및 목표발전량 설정 + Firebase Auth / Firestore 연동</p>
-        </div>
-
-        <!-- 발전소 기본 환경설정 Form -->
+        <div><h2 class="text-lg font-bold text-slate-800">환경설정</h2><p class="text-xs text-slate-500">기준일자: ${state.filterDate} · 발전소 기준값 및 목표발전량 설정 + Firestore 연동</p></div>
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5">
           <div>
             <div class="inline-flex items-center px-3 py-1 rounded-md bg-blue-900 text-white text-xs font-bold mb-3">발전계산관련</div>
             <div class="grid grid-cols-1 sm:grid-cols-3 items-center gap-2 py-2 border-b border-slate-100">
               <label for="cfg-cap" class="text-xs font-semibold text-slate-700">총설치용량</label>
-              <div class="sm:col-span-2 flex items-center gap-2">
-                <input id="cfg-cap" type="number" step="0.01" value="${p.capacityKwp}" class="w-32 px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
-                <span class="text-xs text-slate-500">kWp</span>
-              </div>
+              <div class="sm:col-span-2 flex items-center gap-2"><input id="cfg-cap" type="number" step="0.01" value="${p.capacityKwp}" class="w-32 px-3 py-1.5 text-sm border border-slate-300 rounded-lg" /><span class="text-xs text-slate-500">kWp</span></div>
             </div>
           </div>
-
           <div>
             <div class="inline-flex items-center px-3 py-1 rounded-md bg-blue-900 text-white text-xs font-bold mb-3">목표발전량설정</div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 items-center gap-2 py-2 border-b border-slate-100">
-              <label for="cfg-max-today" class="text-xs font-semibold text-slate-700">발전현황 금일발전량 Max</label>
-              <div class="sm:col-span-2 flex items-center gap-2">
-                <input id="cfg-max-today" type="number" step="1" value="${p.gaugeTodayMaxKwh}" class="w-32 px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
-                <span class="text-xs text-slate-500">kWh (게이지 최대값 즉시 반영)</span>
-              </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 items-center gap-2 py-2 border-b border-slate-100">
-              <label for="cfg-target-hr" class="text-xs font-semibold text-slate-700">그래프 발전시간기준</label>
-              <div class="sm:col-span-2 flex items-center gap-2">
-                <input id="cfg-target-hr" type="number" step="0.1" value="${p.targetGenHours}" class="w-32 px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
-                <span class="text-xs text-slate-500">시간 (일간·월간·연간 그래프 보라색 기준선 반영)</span>
-              </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 items-center gap-2 py-2 border-b border-slate-100">
-              <label for="cfg-unit-price" class="text-xs font-semibold text-slate-700">장기계약 단가</label>
-              <div class="sm:col-span-2 flex flex-wrap items-center gap-2">
-                <input id="cfg-unit-price" type="number" step="0.1" value="${p.contractUnitPrice}" class="w-32 px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
-                <span class="text-xs text-slate-500">원/kWh (메인 현황 <strong>예상 수익</strong> 칸에 단가×발전량 즉시 계산)</span>
-              </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 items-center gap-2 py-2 border-b border-slate-100">
-              <label for="cfg-plant-name" class="text-xs font-semibold text-slate-700">발전소명</label>
-              <div class="sm:col-span-2 flex flex-wrap items-center gap-2">
-                <input id="cfg-plant-name" type="text" value="${p.name}" class="w-64 max-w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
-                <span class="text-xs text-slate-500">(상단 제목·발전소 선택 목록·현황 화면에 즉시 반영)</span>
-              </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 items-center gap-2 py-2 border-b border-slate-100">
-              <label for="cfg-plant-region" class="text-xs font-semibold text-slate-700">지역</label>
-              <div class="sm:col-span-2 flex flex-wrap items-center gap-2">
-                <input id="cfg-plant-region" type="text" value="${p.region}" class="w-64 max-w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
-                <span class="text-xs text-slate-500">예: 경북 영양</span>
-              </div>
-            </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 items-center gap-2 py-2 border-b border-slate-100">
-              <label for="cfg-inv-model" class="text-xs font-semibold text-slate-700">인버터명</label>
-              <div class="sm:col-span-2 flex flex-wrap items-center gap-2">
-                <input id="cfg-inv-model" type="text" value="${p.model}" class="w-64 max-w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg" />
-                <span class="text-xs text-slate-500">(헤더·계통도·보고서 제목에 즉시 반영)</span>
-              </div>
-            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 items-center gap-2 py-2 border-b border-slate-100"><label for="cfg-max-today" class="text-xs font-semibold text-slate-700">발전현황 금일발전량 Max</label><div class="sm:col-span-2 flex items-center gap-2"><input id="cfg-max-today" type="number" step="1" value="${p.gaugeTodayMaxKwh}" class="w-32 px-3 py-1.5 text-sm border border-slate-300 rounded-lg" /><span class="text-xs text-slate-500">kWh</span></div></div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 items-center gap-2 py-2 border-b border-slate-100"><label for="cfg-target-hr" class="text-xs font-semibold text-slate-700">그래프 발전시간기준</label><div class="sm:col-span-2 flex items-center gap-2"><input id="cfg-target-hr" type="number" step="0.1" value="${p.targetGenHours}" class="w-32 px-3 py-1.5 text-sm border border-slate-300 rounded-lg" /><span class="text-xs text-slate-500">시간</span></div></div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 items-center gap-2 py-2 border-b border-slate-100"><label for="cfg-unit-price" class="text-xs font-semibold text-slate-700">장기계약 단가</label><div class="sm:col-span-2 flex items-center gap-2"><input id="cfg-unit-price" type="number" step="0.1" value="${p.contractUnitPrice}" class="w-32 px-3 py-1.5 text-sm border border-slate-300 rounded-lg" /><span class="text-xs text-slate-500">원/kWh</span></div></div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 items-center gap-2 py-2 border-b border-slate-100"><label for="cfg-plant-name" class="text-xs font-semibold text-slate-700">발전소명</label><div class="sm:col-span-2"><input id="cfg-plant-name" type="text" value="${p.name}" class="w-64 max-w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg" /></div></div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 items-center gap-2 py-2 border-b border-slate-100"><label for="cfg-plant-region" class="text-xs font-semibold text-slate-700">지역</label><div class="sm:col-span-2"><input id="cfg-plant-region" type="text" value="${p.region}" class="w-64 max-w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg" /></div></div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 items-center gap-2 py-2 border-b border-slate-100"><label for="cfg-inv-model" class="text-xs font-semibold text-slate-700">인버터명</label><div class="sm:col-span-2"><input id="cfg-inv-model" type="text" value="${p.model}" class="w-64 max-w-full px-3 py-1.5 text-sm border border-slate-300 rounded-lg" /></div></div>
           </div>
-
-          <div class="flex justify-end">
-            <button id="btn-save-plant-cfg" type="button" class="px-5 py-2.5 text-xs font-bold bg-blue-700 hover:bg-blue-800 text-white rounded-xl shadow-sm transition">
-              저장하기 (SAVE AND APPLY)
-            </button>
-          </div>
+          <div class="flex justify-end"><button id="btn-save-plant-cfg" type="button" class="px-5 py-2.5 text-xs font-bold bg-blue-700 hover:bg-blue-800 text-white rounded-xl shadow-sm transition">저장하기 (SAVE AND APPLY)</button></div>
         </div>
 
-        <!-- 발전소 추가 및 목록 관리 -->
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-5">
-          <div class="flex flex-wrap items-center justify-between gap-2">
-            <div class="inline-flex items-center px-3 py-1 rounded-md bg-indigo-900 text-white text-xs font-bold">발전소 추가 / 관리</div>
-            <span class="text-xs text-slate-500">총 ${Object.keys(state.plants).length}개 발전소 등록됨</span>
-          </div>
-
+          <div class="flex flex-wrap items-center justify-between gap-2"><div class="inline-flex items-center px-3 py-1 rounded-md bg-indigo-900 text-white text-xs font-bold">발전소 추가 / 관리</div><span class="text-xs text-slate-500">총 ${Object.keys(state.plants).length}개 발전소 등록됨</span></div>
           <div class="overflow-x-auto border border-slate-200 rounded-xl">
             <table class="w-full text-xs text-left whitespace-nowrap tabular-nums">
-              <thead class="bg-slate-50 text-slate-600 border-b border-slate-200">
-                <tr>
-                  <th class="px-3 py-2">발전소명</th>
-                  <th class="px-3 py-2">지역</th>
-                  <th class="px-3 py-2">인버터명</th>
-                  <th class="px-3 py-2 text-right">용량(kWp)</th>
-                  <th class="px-3 py-2 text-right">단가(원)</th>
-                  <th class="px-3 py-2 text-center">관리</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                ${Object.values(state.plants).map(pl => `
-                  <tr class="${pl.id === state.selectedPlantId ? 'bg-blue-50/50' : 'hover:bg-slate-50'}">
-                    <td class="px-3 py-2 font-bold text-slate-800">${pl.name} ${pl.id === state.selectedPlantId ? '<span class="ml-1 text-[10px] font-semibold bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-full">선택됨</span>' : ''}</td>
-                    <td class="px-3 py-2 text-slate-600">${pl.region}</td>
-                    <td class="px-3 py-2 text-slate-700">${pl.model}</td>
-                    <td class="px-3 py-2 text-right">${pl.capacityKwp}</td>
-                    <td class="px-3 py-2 text-right">${fmtNum(pl.contractUnitPrice)}</td>
-                    <td class="px-3 py-2 text-center space-x-2">
-                      <button data-select-plant="${pl.id}" type="button" class="text-blue-600 font-semibold hover:underline">선택</button>
-                      <button data-delete-plant="${pl.id}" type="button" class="text-rose-600 font-semibold hover:underline">삭제</button>
-                    </td>
-                  </tr>
-                `).join('')}
-              </tbody>
+              <thead class="bg-slate-50 text-slate-600 border-b border-slate-200"><tr><th class="px-3 py-2">발전소명</th><th class="px-3 py-2">지역</th><th class="px-3 py-2">인버터명</th><th class="px-3 py-2 text-right">용량(kWp)</th><th class="px-3 py-2 text-right">단가(원)</th><th class="px-3 py-2 text-center">관리</th></tr></thead>
+              <tbody class="divide-y divide-slate-100">${Object.values(state.plants).map(pl => `<tr class="${pl.id === state.selectedPlantId ? 'bg-blue-50/50' : 'hover:bg-slate-50'}"><td class="px-3 py-2 font-bold text-slate-800">${pl.name} ${pl.id === state.selectedPlantId ? '<span class="ml-1 text-[10px] font-semibold bg-blue-100 text-blue-700 px-1.5 py-0.5 rounded-full">선택됨</span>' : ''}</td><td class="px-3 py-2 text-slate-600">${pl.region}</td><td class="px-3 py-2 text-slate-700">${pl.model}</td><td class="px-3 py-2 text-right">${pl.capacityKwp}</td><td class="px-3 py-2 text-right">${fmtNum(pl.contractUnitPrice)}</td><td class="px-3 py-2 text-center space-x-2"><button data-select-plant="${pl.id}" type="button" class="text-blue-600 font-semibold hover:underline">선택</button><button data-delete-plant="${pl.id}" type="button" class="text-rose-600 font-semibold hover:underline">삭제</button></td></tr>`).join('')}</tbody>
             </table>
           </div>
-
           <div class="border-t border-slate-100 pt-4 space-y-3">
             <h3 class="text-xs font-bold text-slate-700">새 발전소 추가</h3>
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
@@ -1918,36 +1342,21 @@ service cloud.firestore {
               <label class="space-y-1"><span class="font-semibold text-slate-600">용량 (kWp)</span><input id="new-plant-cap" type="number" step="0.01" placeholder="99.84" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></label>
               <label class="space-y-1"><span class="font-semibold text-slate-600">단가 (원/kWh)</span><input id="new-plant-price" type="number" step="0.1" placeholder="165" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></label>
             </div>
-            <div class="flex justify-end">
-              <button id="btn-add-plant" type="button" class="px-4 py-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl transition">+ 발전소 추가</button>
-            </div>
+            <div class="flex justify-end"><button id="btn-add-plant" type="button" class="px-4 py-2 text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl transition">+ 발전소 추가</button></div>
           </div>
         </div>
 
-        <!-- Firebase Auth & Firestore Integration -->
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div class="text-sm font-bold text-slate-800">Firebase 연결 상태: <span class="${state.mode === 'firebase' ? 'text-emerald-600' : 'text-blue-600'}">${state.mode === 'firebase' ? '실시간 연동 중' : '데모 데이터 모드'}</span></div>
-            <div class="text-xs text-slate-500 mt-1">${state.fbConfig ? `저장된 프로젝트 ID: ${state.fbConfig.projectId}` : 'Firebase Config를 등록하면 발전소별 로그인과 Firestore 실시간 동기화를 사용할 수 있습니다.'}</div>
+            <div class="text-sm font-bold text-slate-800">Firebase 연결 상태: <span class="${state.mode === 'firebase' ? 'text-emerald-600' : 'text-blue-600'}">${state.mode === 'firebase' ? 'Firestore 실시간 연동 중' : '로컬 관리자 모드'}</span></div>
+            <div class="text-xs text-slate-500 mt-1">${state.fbConfig ? `저장된 프로젝트 ID: ${state.fbConfig.projectId}` : 'Firebase Config를 등록하면 Firestore와 실시간 동기화됩니다.'}</div>
           </div>
           <button id="btn-open-fb-modal-settings" type="button" class="px-4 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white rounded-xl shrink-0">Firebase 설정 입력/수정</button>
         </div>
 
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <div class="bg-slate-900 text-slate-100 rounded-2xl overflow-hidden shadow-sm">
-            <div class="flex items-center justify-between px-4 py-3 border-b border-slate-700">
-              <span class="text-xs font-bold text-amber-300">firestore.rules (발전소별 접근 제어)</span>
-              <button id="btn-copy-rules" type="button" class="px-2.5 py-1 text-[11px] font-semibold bg-slate-700 hover:bg-slate-600 rounded-lg">복사</button>
-            </div>
-            <pre class="p-4 text-[11px] leading-relaxed overflow-x-auto"><code>${FIRESTORE_RULES_SNIPPET.replace(/</g, '&lt;')}</code></pre>
-          </div>
-          <div class="bg-slate-900 text-slate-100 rounded-2xl overflow-hidden shadow-sm">
-            <div class="flex items-center justify-between px-4 py-3 border-b border-slate-700">
-              <span class="text-xs font-bold text-emerald-300">Firestore 컬렉션 스키마 예시</span>
-              <button id="btn-copy-schema" type="button" class="px-2.5 py-1 text-[11px] font-semibold bg-slate-700 hover:bg-slate-600 rounded-lg">복사</button>
-            </div>
-            <pre class="p-4 text-[11px] leading-relaxed overflow-x-auto"><code>${FIRESTORE_SCHEMA_SNIPPET.replace(/</g, '&lt;')}</code></pre>
-          </div>
+          <div class="bg-slate-900 text-slate-100 rounded-2xl overflow-hidden shadow-sm"><div class="flex items-center justify-between px-4 py-3 border-b border-slate-700"><span class="text-xs font-bold text-amber-300">firestore.rules</span><button id="btn-copy-rules" type="button" class="px-2.5 py-1 text-[11px] font-semibold bg-slate-700 hover:bg-slate-600 rounded-lg">복사</button></div><pre class="p-4 text-[11px] leading-relaxed overflow-x-auto"><code>${FIRESTORE_RULES_SNIPPET.replace(/</g, '&lt;')}</code></pre></div>
+          <div class="bg-slate-900 text-slate-100 rounded-2xl overflow-hidden shadow-sm"><div class="flex items-center justify-between px-4 py-3 border-b border-slate-700"><span class="text-xs font-bold text-emerald-300">Firestore 컬렉션 스키마 예시</span><button id="btn-copy-schema" type="button" class="px-2.5 py-1 text-[11px] font-semibold bg-slate-700 hover:bg-slate-600 rounded-lg">복사</button></div><pre class="p-4 text-[11px] leading-relaxed overflow-x-auto"><code>${FIRESTORE_SCHEMA_SNIPPET.replace(/</g, '&lt;')}</code></pre></div>
         </div>
       `;
 
@@ -1967,20 +1376,16 @@ service cloud.firestore {
         if (plantRegion) p.region = plantRegion;
         if (invModel) p.model = invModel;
         persistPlants();
-        const pNow = state.plants[state.selectedPlantId] || p;
         savePlantToFirestore({
-          name: pNow.name,
-          region: pNow.region,
-          model: pNow.model,
-          capacityKwp: pNow.capacityKwp,
-          gaugeOutputMaxKw: pNow.gaugeOutputMaxKw,
-          gaugeTodayMaxKwh: pNow.gaugeTodayMaxKwh,
-          targetGenHours: pNow.targetGenHours,
-          contractUnitPrice: pNow.contractUnitPrice
+          name: p.name, region: p.region, model: p.model, capacityKwp: p.capacityKwp,
+          gaugeOutputMaxKw: p.gaugeOutputMaxKw, gaugeTodayMaxKwh: p.gaugeTodayMaxKwh,
+          targetGenHours: p.targetGenHours, contractUnitPrice: p.contractUnitPrice
+        }).then(ok => {
+          if (ok) showToast('환경설정이 Firestore에 저장되었습니다.', 'success');
         }).catch(err => showToast(`Firestore 저장 실패: ${err.message}`, 'error'));
         syncChrome();
         renderSettingView(container);
-        showToast('환경설정(발전소명·지역·인버터명·단가)이 저장되어 전체 화면에 반영되었습니다.', 'success');
+        showToast('환경설정이 저장되어 전체 화면에 반영되었습니다.', 'success');
       });
 
       document.getElementById('btn-add-plant')?.addEventListener('click', () => {
@@ -1994,24 +1399,10 @@ service cloud.firestore {
         const newId = `plant_${Date.now()}`;
         const scale = cap / 99.84;
         state.plants[newId] = {
-          id: newId,
-          name,
-          region,
-          model,
-          date: state.filterDate,
-          capacityKwp: cap,
-          commStatus: '통신중',
-          currentOutputKw: 0.0,
-          gaugeOutputMaxKw: Math.max(10, Math.round(cap)),
-          todayEnergyKwh: 0,
-          gaugeTodayMaxKwh: Math.round(400 * scale),
-          targetGenHours: 3.4,
-          contractUnitPrice: unitPrice,
-          todayHours: 0.0,
-          yesterdayEnergyKwh: 0,
-          yesterdayHours: 0.0,
-          cumulativeMwh: 0.0,
-          isPrimaryGrounded: false,
+          id: newId, name, region, model, date: state.filterDate, capacityKwp: cap, commStatus: '통신중',
+          currentOutputKw: 0.0, gaugeOutputMaxKw: Math.max(10, Math.round(cap)), todayEnergyKwh: 0,
+          gaugeTodayMaxKwh: Math.round(400 * scale), targetGenHours: 3.4, contractUnitPrice: unitPrice,
+          todayHours: 0.0, yesterdayEnergyKwh: 0, yesterdayHours: 0.0, cumulativeMwh: 0.0, isPrimaryGrounded: false,
           hourlyRows: Array.from({ length: 24 }, (_, h) => ({ h: `${h}H`, kwh: null, hr: null })),
           dailyRows: Array.from({ length: 31 }, (_, i) => ({ d: i + 1, kwh: null, hr: null })),
           monthlyRows: ['1월','2월','3월','4월','5월','6월','7월','8월','9월','10월','11월','12월'].map(m => ({ m, kwh: 0, hr: 0, avgHr: 0 })),
@@ -2020,11 +1411,10 @@ service cloud.firestore {
           jbReport: SG110CX_JB_HOURLY.map(r => ({ ...r, ch: r.ch.map(() => 0) })),
           faultLogs: []
         };
-        if (state.user.role === 'admin' && !state.user.plantIds.includes(newId)) {
-          state.user.plantIds.push(newId);
-        }
+        if (!state.user.plantIds.includes(newId)) state.user.plantIds.push(newId);
         state.selectedPlantId = newId;
         persistPlants();
+        savePlantToFirestore(state.plants[newId]).catch(() => {});
         syncChrome();
         renderSettingView(container);
         showToast(`'${name}' 발전소가 추가되어 선택되었습니다.`, 'success');
@@ -2032,6 +1422,7 @@ service cloud.firestore {
 
       container.querySelectorAll('[data-select-plant]').forEach(btn => btn.addEventListener('click', () => {
         state.selectedPlantId = btn.dataset.selectPlant;
+        subscribeSelectedPlant();
         syncChrome();
         renderSettingView(container);
         showToast(`'${getActivePlant().name}' 발전소가 선택되었습니다.`, 'info');
@@ -2039,17 +1430,11 @@ service cloud.firestore {
 
       container.querySelectorAll('[data-delete-plant]').forEach(btn => btn.addEventListener('click', () => {
         const id = btn.dataset.deletePlant;
-        const keys = Object.keys(state.plants);
-        if (keys.length <= 1) {
-          showToast('최소 1개의 발전소는 유지해야 합니다.', 'warning');
-          return;
-        }
+        if (Object.keys(state.plants).length <= 1) { showToast('최소 1개의 발전소는 유지해야 합니다.', 'warning'); return; }
         const delName = state.plants[id]?.name || id;
         delete state.plants[id];
         state.user.plantIds = state.user.plantIds.filter(pid => pid !== id);
-        if (state.selectedPlantId === id) {
-          state.selectedPlantId = Object.keys(state.plants)[0];
-        }
+        if (state.selectedPlantId === id) state.selectedPlantId = Object.keys(state.plants)[0];
         persistPlants();
         syncChrome();
         renderSettingView(container);
@@ -2063,121 +1448,32 @@ service cloud.firestore {
     function renderUserView(container) {
       const editing = state.users.find(u => u.no === state.editingUserNo) || { id: '', pw: '', name: '', phone: '', role: '사용자', sms: '사용안함', canLogin: '가능' };
       const smsUsedCount = state.users.filter(u => u.sms === '사용').length;
-
       container.innerHTML = `
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-lg font-bold text-slate-800">유저세팅 (사용자 리스트 / 등록·수정)</h2>
-            <p class="text-xs text-slate-500">기준일자: ${state.filterDate} · 아이디를 클릭하면 아래 폼에서 수정할 수 있습니다.</p>
-          </div>
-          <div class="flex flex-wrap gap-1.5 no-print">
-            <button id="btn-switch-operator" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-blue-200 bg-blue-50 text-blue-700">운영자 데모</button>
-            <button id="btn-switch-admin" type="button" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-indigo-200 bg-indigo-50 text-indigo-700">관리자 데모</button>
-          </div>
-        </div>
-
-        <!-- 사용자 리스트 -->
+        <div class="flex flex-wrap items-center justify-between gap-2"><div><h2 class="text-lg font-bold text-slate-800">유저세팅 (사용자 리스트 / 등록·수정)</h2><p class="text-xs text-slate-500">기준일자: ${state.filterDate}</p></div></div>
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <div class="px-4 py-3 bg-indigo-50/70 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2">
-            <span class="text-sm font-bold text-slate-800">사용자 리스트</span>
-            <span class="text-[11px] text-slate-500">* 번호가 붉은색일 경우 로그인 불가 · SMS 사용: ${smsUsedCount} / 2명</span>
-          </div>
+          <div class="px-4 py-3 bg-indigo-50/70 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2"><span class="text-sm font-bold text-slate-800">사용자 리스트</span><span class="text-[11px] text-slate-500">* SMS 사용: ${smsUsedCount} / 2명</span></div>
           <div class="overflow-x-auto">
             <table class="w-full text-xs text-center whitespace-nowrap tabular-nums">
-              <thead class="bg-slate-100 text-slate-600 border-b border-slate-200">
-                <tr>
-                  <th class="px-3 py-2.5">번호</th>
-                  <th class="px-3 py-2.5">아이디</th>
-                  <th class="px-3 py-2.5">성명</th>
-                  <th class="px-3 py-2.5">휴대전화</th>
-                  <th class="px-3 py-2.5">SMS사용</th>
-                  <th class="px-3 py-2.5">권한</th>
-                  <th class="px-3 py-2.5">등록/수정일</th>
-                  <th class="px-3 py-2.5">최근접속일</th>
-                  <th class="px-3 py-2.5">삭제</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-slate-100">
-                ${state.users.map(u => `
-                  <tr class="hover:bg-slate-50">
-                    <td class="px-3 py-2.5 font-bold ${u.canLogin === '불가' ? 'text-rose-600' : 'text-slate-700'}">${u.no}</td>
-                    <td class="px-3 py-2.5">
-                      <button data-edit-user="${u.no}" type="button" class="font-bold text-blue-700 hover:underline">${u.id}</button>
-                    </td>
-                    <td class="px-3 py-2.5 text-slate-800">${u.name}</td>
-                    <td class="px-3 py-2.5 font-mono text-slate-600">${u.phone}</td>
-                    <td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${u.sms === '사용' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}">${u.sms}</span></td>
-                    <td class="px-3 py-2.5 text-slate-700">${u.role}</td>
-                    <td class="px-3 py-2.5 text-slate-500">${u.updatedAt}</td>
-                    <td class="px-3 py-2.5 text-slate-500">${u.lastLogin || '-'}</td>
-                    <td class="px-3 py-2.5">
-                      <button data-del-user="${u.no}" type="button" class="text-rose-600 hover:underline font-semibold">삭제</button>
-                    </td>
-                  </tr>
-                `).join('')}
-              </tbody>
+              <thead class="bg-slate-100 text-slate-600 border-b border-slate-200"><tr><th class="px-3 py-2.5">번호</th><th class="px-3 py-2.5">아이디</th><th class="px-3 py-2.5">성명</th><th class="px-3 py-2.5">휴대전화</th><th class="px-3 py-2.5">SMS사용</th><th class="px-3 py-2.5">권한</th><th class="px-3 py-2.5">등록/수정일</th><th class="px-3 py-2.5">최근접속일</th><th class="px-3 py-2.5">삭제</th></tr></thead>
+              <tbody class="divide-y divide-slate-100">${state.users.map(u => `<tr class="hover:bg-slate-50"><td class="px-3 py-2.5 font-bold ${u.canLogin === '불가' ? 'text-rose-600' : 'text-slate-700'}">${u.no}</td><td class="px-3 py-2.5"><button data-edit-user="${u.no}" type="button" class="font-bold text-blue-700 hover:underline">${u.id}</button></td><td class="px-3 py-2.5 text-slate-800">${u.name}</td><td class="px-3 py-2.5 font-mono text-slate-600">${u.phone}</td><td class="px-3 py-2.5"><span class="px-2 py-0.5 rounded-full text-[11px] font-semibold ${u.sms === '사용' ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'}">${u.sms}</span></td><td class="px-3 py-2.5 text-slate-700">${u.role}</td><td class="px-3 py-2.5 text-slate-500">${u.updatedAt}</td><td class="px-3 py-2.5 text-slate-500">${u.lastLogin || '-'}</td><td class="px-3 py-2.5"><button data-del-user="${u.no}" type="button" class="text-rose-600 hover:underline font-semibold">삭제</button></td></tr>`).join('')}</tbody>
             </table>
           </div>
         </div>
-
-        <!-- 사용자 등록/수정 -->
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm space-y-4">
-          <div class="flex items-center justify-between border-b border-slate-100 pb-2.5">
-            <h3 class="text-sm font-bold text-slate-800">사용자 등록/수정 ${state.editingUserNo ? `<span class="text-xs font-medium text-blue-600">(${editing.id} 수정 중)</span>` : ''}</h3>
-          </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <label class="space-y-1"><span class="font-semibold text-slate-600">아이디</span><input id="usr-id" type="text" value="${editing.id}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></label>
-            <label class="space-y-1"><span class="font-semibold text-slate-600">비밀번호</span><input id="usr-pw" type="password" placeholder="변경 시에만 입력" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></label>
             <label class="space-y-1"><span class="font-semibold text-slate-600">성명</span><input id="usr-name" type="text" value="${editing.name}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></label>
-            <label class="space-y-1"><span class="font-semibold text-slate-600">휴대전화</span><input id="usr-phone" type="tel" value="${editing.phone}" placeholder="010-0000-0000" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></label>
-            <label class="space-y-1"><span class="font-semibold text-slate-600">권한</span>
-              <select id="usr-role" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
-                <option value="사용자" ${editing.role === '사용자' ? 'selected' : ''}>사용자</option>
-                <option value="관리자" ${editing.role === '관리자' ? 'selected' : ''}>관리자</option>
-              </select>
-            </label>
-            <label class="space-y-1"><span class="font-semibold text-slate-600">SMS받기</span>
-              <select id="usr-sms" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
-                <option value="사용안함" ${editing.sms === '사용안함' ? 'selected' : ''}>사용안함</option>
-                <option value="사용" ${editing.sms === '사용' ? 'selected' : ''}>사용</option>
-              </select>
-            </label>
-            <label class="space-y-1"><span class="font-semibold text-slate-600">로그인가능여부</span>
-              <select id="usr-login" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">
-                <option value="가능" ${editing.canLogin === '가능' ? 'selected' : ''}>가능</option>
-                <option value="불가" ${editing.canLogin === '불가' ? 'selected' : ''}>불가</option>
-              </select>
-            </label>
+            <label class="space-y-1"><span class="font-semibold text-slate-600">휴대전화</span><input id="usr-phone" type="tel" value="${editing.phone}" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm" /></label>
+            <label class="space-y-1"><span class="font-semibold text-slate-600">권한</span><select id="usr-role" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"><option value="사용자" ${editing.role === '사용자' ? 'selected' : ''}>사용자</option><option value="관리자" ${editing.role === '관리자' ? 'selected' : ''}>관리자</option></select></label>
+            <label class="space-y-1"><span class="font-semibold text-slate-600">SMS받기</span><select id="usr-sms" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"><option value="사용안함" ${editing.sms === '사용안함' ? 'selected' : ''}>사용안함</option><option value="사용" ${editing.sms === '사용' ? 'selected' : ''}>사용</option></select></label>
+            <label class="space-y-1"><span class="font-semibold text-slate-600">로그인가능여부</span><select id="usr-login" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"><option value="가능" ${editing.canLogin === '가능' ? 'selected' : ''}>가능</option><option value="불가" ${editing.canLogin === '불가' ? 'selected' : ''}>불가</option></select></label>
           </div>
-          <div class="flex flex-wrap items-center justify-between gap-2 pt-2">
-            <div class="text-[11px] text-slate-500 leading-relaxed">
-              * SMS받기 사용시 : Alarm 발생시 해당정보가 문자 메시지로 발송 됩니다.<br/>* SMS는 2명 사용하실 수 있습니다.
-            </div>
-            <div class="flex gap-2">
-              <button id="btn-user-save" type="button" class="px-4 py-2 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-xl">등록/수정</button>
-              <button id="btn-user-clear" type="button" class="px-4 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl">클리어</button>
-            </div>
-          </div>
+          <div class="flex justify-end gap-2"><button id="btn-user-save" type="button" class="px-4 py-2 text-xs font-bold bg-blue-600 hover:bg-blue-700 text-white rounded-xl">등록/수정</button><button id="btn-user-clear" type="button" class="px-4 py-2 text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl">클리어</button></div>
         </div>
       `;
-
-      document.getElementById('btn-switch-operator')?.addEventListener('click', () => switchDemoRole('operator'));
-      document.getElementById('btn-switch-admin')?.addEventListener('click', () => switchDemoRole('admin'));
-      container.querySelectorAll('[data-edit-user]').forEach(btn => btn.addEventListener('click', () => {
-        state.editingUserNo = Number(btn.dataset.editUser);
-        renderUserView(container);
-      }));
-      container.querySelectorAll('[data-del-user]').forEach(btn => btn.addEventListener('click', () => {
-        const no = Number(btn.dataset.delUser);
-        state.users = state.users.filter(u => u.no !== no);
-        if (state.editingUserNo === no) state.editingUserNo = null;
-        showToast('사용자가 목록에서 삭제되었습니다.', 'info');
-        renderUserView(container);
-      }));
-      document.getElementById('btn-user-clear')?.addEventListener('click', () => {
-        state.editingUserNo = null;
-        renderUserView(container);
-      });
+      container.querySelectorAll('[data-edit-user]').forEach(btn => btn.addEventListener('click', () => { state.editingUserNo = Number(btn.dataset.editUser); renderUserView(container); }));
+      container.querySelectorAll('[data-del-user]').forEach(btn => btn.addEventListener('click', () => { const no = Number(btn.dataset.delUser); state.users = state.users.filter(u => u.no !== no); if (state.editingUserNo === no) state.editingUserNo = null; renderUserView(container); }));
+      document.getElementById('btn-user-clear')?.addEventListener('click', () => { state.editingUserNo = null; renderUserView(container); });
       document.getElementById('btn-user-save')?.addEventListener('click', () => {
         const id = document.getElementById('usr-id').value.trim();
         const name = document.getElementById('usr-name').value.trim();
@@ -2189,22 +1485,13 @@ service cloud.firestore {
         const nowStr = `${state.filterDate} (방금 수정)`;
         if (state.editingUserNo !== null) {
           const target = state.users.find(u => u.no === state.editingUserNo);
-          if (target) {
-            if (sms === '사용' && target.sms !== '사용' && state.users.filter(u => u.sms === '사용').length >= 2) {
-              showToast('SMS 받기는 최대 2명까지만 사용할 수 있습니다.', 'warning'); return;
-            }
-            Object.assign(target, { id, name, phone, role, sms, canLogin, updatedAt: nowStr });
-            showToast(`${id} 사용자 정보가 수정되었습니다.`, 'success');
-          }
+          if (target) Object.assign(target, { id, name, phone, role, sms, canLogin, updatedAt: nowStr });
         } else {
-          if (sms === '사용' && state.users.filter(u => u.sms === '사용').length >= 2) {
-            showToast('SMS 받기는 최대 2명까지만 사용할 수 있습니다.', 'warning'); return;
-          }
           const nextNo = state.users.length ? Math.max(...state.users.map(u => u.no)) + 1 : 1;
           state.users.push({ no: nextNo, id, pw: '', name, phone, role, sms, canLogin, updatedAt: nowStr, lastLogin: '' });
-          showToast(`${id} 사용자가 등록되었습니다.`, 'success');
         }
         state.editingUserNo = null;
+        showToast('사용자 정보가 반영되었습니다.', 'success');
         renderUserView(container);
       });
     }
@@ -2213,54 +1500,18 @@ service cloud.firestore {
       const enabledCnt = state.smsAlarmItems.filter(i => i.enabled).length;
       container.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <h2 class="text-lg font-bold text-slate-800">SMS 알람 선택</h2>
-            <p class="text-xs text-slate-500">기준일자: ${state.filterDate} · INVERTER 항목 (${enabledCnt} / ${state.smsAlarmItems.length}개 사용)</p>
-          </div>
-          <div class="flex flex-wrap gap-1.5 no-print">
-            <button id="btn-sms-all-on" type="button" class="px-3 py-1.5 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg hover:bg-emerald-100">전체 사용</button>
-            <button id="btn-sms-all-off" type="button" class="px-3 py-1.5 text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200 rounded-lg hover:bg-slate-200">전체 사용안함</button>
-            <button id="btn-save-sms" type="button" class="px-4 py-1.5 text-xs font-bold bg-blue-700 hover:bg-blue-800 text-white rounded-lg">저장하기</button>
-          </div>
+          <div><h2 class="text-lg font-bold text-slate-800">SMS 알람 선택</h2><p class="text-xs text-slate-500">기준일자: ${state.filterDate} · INVERTER 항목 (${enabledCnt} / ${state.smsAlarmItems.length}개 사용)</p></div>
+          <div class="flex flex-wrap gap-1.5 no-print"><button id="btn-sms-all-on" type="button" class="px-3 py-1.5 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 rounded-lg">전체 사용</button><button id="btn-sms-all-off" type="button" class="px-3 py-1.5 text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200 rounded-lg">전체 사용안함</button><button id="btn-save-sms" type="button" class="px-4 py-1.5 text-xs font-bold bg-blue-700 text-white rounded-lg">저장하기</button></div>
         </div>
-
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
           <div class="bg-blue-900 text-white px-4 py-2.5 text-xs font-bold text-center tracking-wide">INVERTER</div>
-          <div class="divide-y divide-slate-200">
-            ${state.smsAlarmItems.map((item, idx) => `
-              <div class="px-4 py-2 flex items-center justify-between gap-3 ${idx % 2 === 1 ? 'bg-slate-50/70' : 'bg-white'} hover:bg-blue-50/40">
-                <span class="text-xs font-semibold text-emerald-800">${item.label}</span>
-                <select data-sms-idx="${idx}" aria-label="${item.label}" class="text-xs font-semibold border border-slate-300 rounded-lg px-2 py-1 bg-white shrink-0">
-                  <option value="1" ${item.enabled ? 'selected' : ''}>사용</option>
-                  <option value="0" ${!item.enabled ? 'selected' : ''}>사용안함</option>
-                </select>
-              </div>
-            `).join('')}
-          </div>
-          <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
-            <span class="text-[11px] text-slate-500">* 권한이 관리자일 경우 선택 변경이 가능 합니다.</span>
-            <button id="btn-save-sms-bottom" type="button" class="px-5 py-2 text-xs font-bold bg-blue-700 hover:bg-blue-800 text-white rounded-xl">저장하기 (SAVE AND APPLY)</button>
-          </div>
+          <div class="divide-y divide-slate-200">${state.smsAlarmItems.map((item, idx) => `<div class="px-4 py-2 flex items-center justify-between gap-3 ${idx % 2 === 1 ? 'bg-slate-50/70' : 'bg-white'}"><span class="text-xs font-semibold text-emerald-800">${item.label}</span><select data-sms-idx="${idx}" class="text-xs font-semibold border border-slate-300 rounded-lg px-2 py-1 bg-white shrink-0"><option value="1" ${item.enabled ? 'selected' : ''}>사용</option><option value="0" ${!item.enabled ? 'selected' : ''}>사용안함</option></select></div>`).join('')}</div>
         </div>
       `;
-
-      const applySave = () => {
-        container.querySelectorAll('[data-sms-idx]').forEach(sel => {
-          state.smsAlarmItems[Number(sel.dataset.smsIdx)].enabled = sel.value === '1';
-        });
-        showToast('SMS 알람 선택 설정이 저장되었습니다.', 'success');
-        renderSmsSetView(container);
-      };
-      document.getElementById('btn-sms-all-on')?.addEventListener('click', () => {
-        state.smsAlarmItems.forEach(i => { i.enabled = true; });
-        renderSmsSetView(container);
-      });
-      document.getElementById('btn-sms-all-off')?.addEventListener('click', () => {
-        state.smsAlarmItems.forEach(i => { i.enabled = false; });
-        renderSmsSetView(container);
-      });
+      const applySave = () => { container.querySelectorAll('[data-sms-idx]').forEach(sel => { state.smsAlarmItems[Number(sel.dataset.smsIdx)].enabled = sel.value === '1'; }); showToast('SMS 알람 선택 설정이 저장되었습니다.', 'success'); renderSmsSetView(container); };
+      document.getElementById('btn-sms-all-on')?.addEventListener('click', () => { state.smsAlarmItems.forEach(i => { i.enabled = true; }); renderSmsSetView(container); });
+      document.getElementById('btn-sms-all-off')?.addEventListener('click', () => { state.smsAlarmItems.forEach(i => { i.enabled = false; }); renderSmsSetView(container); });
       document.getElementById('btn-save-sms')?.addEventListener('click', applySave);
-      document.getElementById('btn-save-sms-bottom')?.addEventListener('click', applySave);
     }
 
     function renderSmsLogView(container) {
@@ -2268,35 +1519,16 @@ service cloud.firestore {
         <div><h2 class="text-lg font-bold text-slate-800">SMS Log</h2><p class="text-xs text-slate-500">기준일자: ${state.filterDate}</p></div>
         <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-x-auto">
           <table class="w-full text-sm text-left whitespace-nowrap tabular-nums">
-            <thead class="bg-slate-50 text-xs text-slate-500 border-b border-slate-200">
-              <tr><th class="px-4 py-3">발송 시각</th><th class="px-4 py-3">수신 번호</th><th class="px-4 py-3">메시지 내용</th><th class="px-4 py-3 text-center">상태</th></tr>
-            </thead>
-            <tbody class="divide-y divide-slate-100">
-              ${state.smsLogs.map(l => `<tr><td class="px-4 py-3 text-slate-500">${l.time}</td><td class="px-4 py-3 font-mono text-xs">${l.to}</td><td class="px-4 py-3 text-slate-800">${l.title}</td><td class="px-4 py-3 text-center"><span class="text-xs font-semibold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full">${l.status}</span></td></tr>`).join('')}
-            </tbody>
+            <thead class="bg-slate-50 text-xs text-slate-500 border-b border-slate-200"><tr><th class="px-4 py-3">발송 시각</th><th class="px-4 py-3">수신 번호</th><th class="px-4 py-3">메시지 내용</th><th class="px-4 py-3 text-center">상태</th></tr></thead>
+            <tbody class="divide-y divide-slate-100">${state.smsLogs.map(l => `<tr><td class="px-4 py-3 text-slate-500">${l.time}</td><td class="px-4 py-3 font-mono text-xs">${l.to}</td><td class="px-4 py-3 text-slate-800">${l.title}</td><td class="px-4 py-3 text-center"><span class="text-xs font-semibold bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full">${l.status}</span></td></tr>`).join('')}</tbody>
           </table>
         </div>
       `;
     }
 
     // =========================================================================
-    // Auth & Firebase Integration
+    // 4자리 비밀번호 로그인 + Firestore 실시간 연동
     // =========================================================================
-    function switchDemoRole(role) {
-      state.mode = 'demo';
-      if (state.fbUnsubscribe) { state.fbUnsubscribe(); state.fbUnsubscribe = null; }
-      if (role === 'admin') {
-        state.user = { uid: 'demo-admin', name: '관리자 (데모)', email: 'admin@demo.local', role: 'admin', plantIds: Object.keys(state.plants) };
-        showToast('통합 관리자 모드로 전환되었습니다.', 'success');
-      } else {
-        state.user = { uid: 'demo-op', name: 'WH 발전소 운영자', email: 'op@yycheonsa.local', role: 'operator', plantIds: ['yycheonsa'] };
-        state.selectedPlantId = 'yycheonsa';
-        showToast('WH 발전소 전용 운영자 모드로 전환되었습니다.', 'success');
-      }
-      document.getElementById('login-screen')?.classList.add('hidden');
-      renderCurrentView();
-    }
-
     function openFbModal() {
       const input = document.getElementById('fb-config-input');
       if (input && state.fbConfig) input.value = JSON.stringify(state.fbConfig, null, 2);
@@ -2304,42 +1536,57 @@ service cloud.firestore {
     }
     function closeFbModal() { document.getElementById('fb-modal')?.classList.add('hidden'); }
 
-    async function connectFirebaseAndSignIn(email, password) {
+    async function subscribeSelectedPlant() {
+      if (state.mode !== 'firebase' || !state.db) return;
+      const { doc, onSnapshot } = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js');
+      if (state.fbUnsubscribe) state.fbUnsubscribe();
+      state.fbUnsubscribe = onSnapshot(doc(state.db, 'plants', state.selectedPlantId), (pSnap) => {
+        if (pSnap.exists()) {
+          state.plants[state.selectedPlantId] = { ...INITIAL_PLANTS.yycheonsa, ...state.plants[state.selectedPlantId], ...pSnap.data(), id: state.selectedPlantId };
+          renderCurrentView();
+        }
+      });
+    }
+
+    async function connectFirestoreWithPin() {
       if (!state.fbConfig || !state.fbConfig.apiKey || !state.fbConfig.projectId) {
-        showToast('먼저 Firebase Config JSON을 설정해 주세요.', 'warning');
-        openFbModal();
+        state.mode = 'local_admin';
+        state.user = { uid: 'pin-admin', name: '전체 관리자', email: '', role: 'admin', plantIds: Object.keys(state.plants) };
+        document.getElementById('login-screen')?.classList.add('hidden');
+        showToast('전체 관리자 입장 완료 (Firebase Config 설정 시 실시간 연동됩니다)', 'info');
+        renderCurrentView();
         return;
       }
       try {
-        const [{ initializeApp, getApps }, { getAuth, signInWithEmailAndPassword }, { getFirestore, doc, getDoc, onSnapshot, setDoc }] = await Promise.all([
+        const [{ initializeApp, getApps }, { getFirestore, collection, getDocs }] = await Promise.all([
           import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js'),
-          import('https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js'),
           import('https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js')
         ]);
         const app = getApps().length ? getApps()[0] : initializeApp(state.fbConfig);
-        const auth = getAuth(app);
         const db = getFirestore(app);
         state.db = db;
-        const cred = await signInWithEmailAndPassword(auth, email, password);
-        const uSnap = await getDoc(doc(db, 'users', cred.user.uid));
-        if (!uSnap.exists()) { showToast('Firestore users/{uid} 문서가 없습니다.', 'error'); return; }
-        const uData = uSnap.data();
-        const plantIds = Array.isArray(uData.plantIds) && uData.plantIds.length ? uData.plantIds : ['yycheonsa'];
-        state.mode = 'firebase';
-        state.user = { uid: cred.user.uid, name: uData.name || cred.user.email, email: cred.user.email, role: uData.role === 'admin' ? 'admin' : 'operator', plantIds };
-        state.selectedPlantId = plantIds[0];
-        if (state.fbUnsubscribe) state.fbUnsubscribe();
-        state.fbUnsubscribe = onSnapshot(doc(db, 'plants', state.selectedPlantId), (pSnap) => {
-          if (pSnap.exists()) {
-            state.plants[state.selectedPlantId] = { ...state.plants.yycheonsa, ...pSnap.data(), id: state.selectedPlantId };
-            renderCurrentView();
-          }
+
+        const snap = await getDocs(collection(db, 'plants'));
+        const loadedIds = [];
+        snap.forEach(d => {
+          state.plants[d.id] = { ...INITIAL_PLANTS.yycheonsa, ...state.plants[d.id], ...d.data(), id: d.id };
+          loadedIds.push(d.id);
         });
+        state.mode = 'firebase';
+        state.user = {
+          uid: 'pin-admin',
+          name: '전체 관리자',
+          email: '',
+          role: 'admin',
+          plantIds: loadedIds.length ? loadedIds : Object.keys(state.plants)
+        };
+        if (!state.plants[state.selectedPlantId]) state.selectedPlantId = state.user.plantIds[0];
+        await subscribeSelectedPlant();
         document.getElementById('login-screen')?.classList.add('hidden');
-        showToast('Firebase 로그인 및 실시간 연동에 성공했습니다.', 'success');
+        showToast('전체 관리자 입장 및 Firestore 실시간 연동 완료', 'success');
         renderCurrentView();
       } catch (err) {
-        showToast(`Firebase 로그인 실패: ${err.message || '설정을 확인해 주세요.'}`, 'error');
+        showToast(`Firestore 연결 오류: ${err.message || '설정을 확인해 주세요.'}`, 'error');
       }
     }
 
@@ -2349,6 +1596,13 @@ service cloud.firestore {
       const clean = Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined));
       await setDoc(doc(state.db, 'plants', state.selectedPlantId), clean, { merge: true });
       return true;
+    }
+
+    function logoutPin() {
+      if (state.fbUnsubscribe) { state.fbUnsubscribe(); state.fbUnsubscribe = null; }
+      state.mode = 'logged_out';
+      document.getElementById('login-screen')?.classList.remove('hidden');
+      renderCurrentView();
     }
 
     function toggleSidebar(open) {
@@ -2361,14 +1615,12 @@ service cloud.firestore {
       document.getElementById('btn-close-sidebar')?.addEventListener('click', () => toggleSidebar(false));
       document.getElementById('sidebar-backdrop')?.addEventListener('click', () => toggleSidebar(false));
       document.querySelectorAll('[data-view]').forEach(btn => btn.addEventListener('click', () => { state.currentView = btn.dataset.view; toggleSidebar(false); renderCurrentView(); }));
-      const onPlantSwitch = e => { state.selectedPlantId = e.target.value; renderCurrentView(); };
+      const onPlantSwitch = e => { state.selectedPlantId = e.target.value; subscribeSelectedPlant(); renderCurrentView(); };
       document.getElementById('plant-switcher')?.addEventListener('change', onPlantSwitch);
       document.getElementById('plant-switcher-mobile')?.addEventListener('change', onPlantSwitch);
-      const showLogin = () => document.getElementById('login-screen')?.classList.remove('hidden');
-      document.getElementById('btn-open-login')?.addEventListener('click', showLogin);
-      document.getElementById('btn-logout-sidebar')?.addEventListener('click', showLogin);
-      document.getElementById('btn-demo-operator')?.addEventListener('click', () => switchDemoRole('operator'));
-      document.getElementById('btn-demo-admin')?.addEventListener('click', () => switchDemoRole('admin'));
+      document.getElementById('btn-open-login')?.addEventListener('click', logoutPin);
+      document.getElementById('btn-logout-sidebar')?.addEventListener('click', logoutPin);
+      document.getElementById('btn-select-admin-card')?.addEventListener('click', () => document.getElementById('login-pin')?.focus());
       document.getElementById('btn-open-fb-from-login')?.addEventListener('click', openFbModal);
       document.getElementById('btn-close-fb-modal')?.addEventListener('click', closeFbModal);
       document.getElementById('btn-save-fb-config')?.addEventListener('click', () => {
@@ -2386,16 +1638,36 @@ service cloud.firestore {
         document.getElementById('fb-config-input').value = '';
         syncChrome(); showToast('Firebase 설정이 초기화되었습니다.', 'info');
       });
-      document.getElementById('firebase-login-form')?.addEventListener('submit', e => {
+
+      document.getElementById('login-pin')?.addEventListener('input', (e) => {
+        e.target.value = e.target.value.replace(/[^0-9]/g, '').slice(0, 4);
+      });
+
+      document.getElementById('firebase-login-form')?.addEventListener('submit', async (e) => {
         e.preventDefault();
-        const email = document.getElementById('login-email').value.trim();
-        const pw = document.getElementById('login-password').value;
-        if (!email || !pw) { showToast('이메일과 비밀번호를 입력해 주세요.', 'warning'); return; }
-        connectFirebaseAndSignIn(email, pw);
+        const pin = (document.getElementById('login-pin').value || '').trim();
+        const savePin = document.getElementById('chk-save-pin').checked;
+        if (!/^[0-9]{4}$/.test(pin)) { showToast('4자리 숫자 비밀번호를 입력해 주세요.', 'warning'); return; }
+        if (pin !== ADMIN_PIN) { showToast('비밀번호가 일치하지 않습니다.', 'error'); return; }
+        try {
+          if (savePin) localStorage.setItem(SAVED_PIN_KEY, pin);
+          else localStorage.removeItem(SAVED_PIN_KEY);
+        } catch (_) {}
+        await connectFirestoreWithPin();
       });
     }
 
-    window.addEventListener('DOMContentLoaded', () => { wireEvents(); renderCurrentView(); });
+    window.addEventListener('DOMContentLoaded', () => {
+      wireEvents();
+      try {
+        const savedPin = localStorage.getItem(SAVED_PIN_KEY);
+        if (savedPin && /^[0-9]{4}$/.test(savedPin)) {
+          document.getElementById('login-pin').value = savedPin;
+          document.getElementById('chk-save-pin').checked = true;
+        }
+      } catch (_) {}
+      renderCurrentView();
+    });
   </script>
 </body>
 </html>
