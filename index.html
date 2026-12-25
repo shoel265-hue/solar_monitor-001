@@ -295,6 +295,9 @@
     // =========================================================================
     const ADMIN_PIN = '1234';
     const SAVED_PIN_KEY = 'solar_saved_pin_v1';
+    // 한국 시간 기준 오늘 날짜 (YYYY-MM-DD)
+    const KST_TODAY = new Date(Date.now() + 9 * 3600 * 1000).toISOString().slice(0, 10);
+
     const DEFAULT_FB_CONFIG = {
       apiKey: "AIzaSyBx1OwHxW5nPVLr0PIJu7C2_WpzS1utBzM",
       authDomain: "solar-monitor-001.firebaseapp.com",
@@ -501,13 +504,13 @@ service cloud.firestore {
       plants: JSON.parse(JSON.stringify(INITIAL_PLANTS)),
       selectedPlantId: 'yycheonsa',
       currentView: 'monitor',
-      filterDate: '2026-12-24',
-      filterStartDate: '2026-12-24',
-      filterEndDate: '2026-12-24',
+      filterDate: KST_TODAY,
+      filterStartDate: KST_TODAY,
+      filterEndDate: KST_TODAY,
       filterMonth: '2026-12',
       filterYear: '2026',
       faultStartDate: '2026-11-01',
-      faultEndDate: '2026-12-24',
+      faultEndDate: KST_TODAY,
       faultCategoryFilter: 'all',
       faultContentFilter: 'all',
       faultStatusFilter: 'all',
@@ -628,7 +631,29 @@ service cloud.firestore {
       ta.remove();
     }
 
-    function getActivePlant() { return state.plants[state.selectedPlantId] || state.plants.yycheonsa; }
+    // 선택한 날짜의 데이터가 없으면 그날의 발전 값을 모두 0으로 보여 줍니다.
+    function zeroDeep(v) {
+      if (Array.isArray(v)) return v.map(zeroDeep);
+      if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, zeroDeep(x)]));
+      return typeof v === 'number' ? 0 : v;
+    }
+    function zeroedDayPlant(p) {
+      return {
+        ...p,
+        currentOutputKw: 0,
+        todayEnergyKwh: 0,
+        todayHours: 0,
+        yesterdayEnergyKwh: 0,
+        yesterdayHours: 0,
+        hourlyRows: zeroDeep(p.hourlyRows || []),
+        invReport: zeroDeep(p.invReport || []),
+        jbReport: zeroDeep(p.jbReport || [])
+      };
+    }
+    function getActivePlant() {
+      const p = state.plants[state.selectedPlantId] || state.plants.yycheonsa;
+      return hasDailyData(state.filterDate) ? p : zeroedDayPlant(p);
+    }
     function destroyChart() { if (state.chartInstance) { state.chartInstance.destroy(); state.chartInstance = null; } }
     function renderIcons() { if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons(); }
     function fmtNum(n, dec = 0) {
@@ -724,6 +749,87 @@ service cloud.firestore {
       }
     }
 
+    // =========================================================================
+    // 날짜별 데이터 유무 · 새로고침 · 설정(사용자/SMS) 저장
+    // =========================================================================
+    // 현재 화면의 발전 값은 SAMPLE_LAST_DATE까지만 샘플로 있습니다.
+    // 수집기가 날짜별 데이터를 저장하면 state.dailyDataDates에 그 날짜를 추가하면 됩니다.
+    const SAMPLE_LAST_DATE = '2026-12-24';
+    function hasDailyData(date) {
+      return date <= SAMPLE_LAST_DATE || (state.dailyDataDates || []).includes(date);
+    }
+
+    async function refreshAll() {
+      if (!isFbConnected()) { showToast('Firestore 미연결: 로그인하면 최신 데이터를 불러옵니다.', 'warning'); return; }
+      try {
+        const { collection, getDocs } = await import(FS_MODULE);
+        const snap = await getDocs(collection(state.db, 'plants'));
+        applyPlantSnapshot(snap);
+        await loadSettingsFromFirestore();
+        showToast(`${new Date().toLocaleTimeString('ko-KR')} 기준 최신 데이터를 불러왔습니다.`, 'success');
+      } catch (err) {
+        console.error('새로고침 실패', err);
+        showToast(`새로고침 실패: ${err.message}`, 'error');
+      }
+    }
+
+    // 발전소 위치(경북 영양 부근) 기준 일출·일몰 시각 (NOAA 근사식, 밀리초 epoch)
+    function sunTimes(dateStr, lat = 36.67, lon = 129.11) {
+      const [y, m, d] = dateStr.split('-').map(Number);
+      const base = Date.UTC(y, m - 1, d);
+      const N = Math.floor((base - Date.UTC(y, 0, 0)) / 86400000);
+      const g = 2 * Math.PI / 365 * (N - 1);
+      const eqt = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+      const decl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+      const latR = lat * Math.PI / 180;
+      const zen = 90.833 * Math.PI / 180;
+      const cosH = Math.cos(zen) / (Math.cos(latR) * Math.cos(decl)) - Math.tan(latR) * Math.tan(decl);
+      const H = Math.acos(Math.max(-1, Math.min(1, cosH))) * 180 / Math.PI;
+      const noonUtcMin = 720 - 4 * lon - eqt;
+      return {
+        rise: base + (noonUtcMin - 4 * H) * 60000,
+        set: base + (noonUtcMin + 4 * H) * 60000
+      };
+    }
+
+    const SETTINGS_KEY = 'solar_settings_v1';
+    function loadLocalSettings() {
+      try {
+        const v = JSON.parse(localStorage.getItem(SETTINGS_KEY) || 'null');
+        if (v && Array.isArray(v.users)) state.users = v.users;
+        if (v && Array.isArray(v.smsAlarmItems)) state.smsAlarmItems = v.smsAlarmItems;
+      } catch (_) {}
+    }
+    // 사용자/SMS 설정: 이 브라우저(localStorage)에 항상 저장하고, 연결되어 있으면 Firestore에도 저장
+    async function persistSettings() {
+      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ users: state.users, smsAlarmItems: state.smsAlarmItems })); } catch (_) {}
+      if (!isFbConnected()) return false;
+      const { doc, setDoc } = await import(FS_MODULE);
+      await setDoc(doc(state.db, 'settings', 'users'), { list: state.users });
+      await setDoc(doc(state.db, 'settings', 'sms'), { items: state.smsAlarmItems });
+      return true;
+    }
+    function saveSettingsWithFeedback() {
+      persistSettings().then(ok => {
+        if (!ok) showToast('Firestore 미연결: 이 브라우저에 저장되었고, 로그인하면 Firestore에도 저장됩니다.', 'warning');
+      }).catch(err => {
+        console.error('설정 저장 실패', err);
+        showToast(`Firestore 설정 저장 실패: ${err.message}`, 'error');
+      });
+    }
+    // Firestore의 사용자/SMS 설정을 불러오고, 없으면 현재 값으로 만들어 둡니다.
+    async function loadSettingsFromFirestore() {
+      const { doc, getDoc, setDoc } = await import(FS_MODULE);
+      const uRef = doc(state.db, 'settings', 'users');
+      const sRef = doc(state.db, 'settings', 'sms');
+      const [u, sms] = await Promise.all([getDoc(uRef), getDoc(sRef)]);
+      if (u.exists()) state.users = u.data().list || [];
+      else await setDoc(uRef, { list: state.users });
+      if (sms.exists()) state.smsAlarmItems = sms.data().items || state.smsAlarmItems;
+      else await setDoc(sRef, { items: state.smsAlarmItems });
+      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify({ users: state.users, smsAlarmItems: state.smsAlarmItems })); } catch (_) {}
+    }
+
     function renderCurrentView() {
       destroyChart();
       syncChrome();
@@ -755,8 +861,23 @@ service cloud.firestore {
       const runCnt = todayLogs.filter(f => f.status === 'RUN').length;
       const stopCnt = todayLogs.filter(f => f.status === 'STOP').length;
       const threshold = Math.max(2, Number(state.runAnomalyThreshold) || 2);
-      const runWarn = runCnt >= threshold;
-      const stopWarn = stopCnt >= threshold;
+      // 실제 RUN/STOP 기록이 있는 날만 판정합니다 (데이터가 없는 날은 0을 정상으로 표시)
+      const hasRunStopLogs = todayLogs.some(f => f.content === 'RUN/STOP');
+      const isToday = state.filterDate === KST_TODAY;
+      const isPastDate = state.filterDate < KST_TODAY;
+      // 오늘은 매일 데이터를 받은 것처럼 판정합니다. 지난 날은 기록이 있는 날만 판정합니다.
+      const evalDay = isToday || hasRunStopLogs;
+      const sun = sunTimes(state.filterDate);
+      const nowMs = Date.now();
+      const GRACE_MS = 60 * 60 * 1000; // 일출·일몰 1시간 후부터 판정
+      const runTimeReached = isPastDate || (isToday && nowMs >= sun.rise + GRACE_MS);
+      const stopTimeReached = isPastDate || (isToday && nowMs >= sun.set + GRACE_MS);
+      // RUN: 일출 후 운전 기록이 0회면 비정상. STOP: 일몰 후 정지 기록이 0회면 비정상
+      const runWarn = runCnt >= threshold || (evalDay && runTimeReached && runCnt === 0);
+      const stopWarn = stopCnt >= threshold || (evalDay && stopTimeReached && stopCnt === 0);
+      // FAULT: RUN/STOP 이외의 알람 항목. 1건이라도 있으면 이상
+      const faultCnt = todayLogs.filter(f => f.content !== 'RUN/STOP').length;
+      const faultWarn = faultCnt >= 1;
       container.innerHTML = `
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
@@ -764,10 +885,12 @@ service cloud.firestore {
             <p class="text-xs text-slate-500">조회일자: <strong class="text-slate-700">${state.filterDate}</strong> · ${p.region} ${p.name} ${p.capacityKwp}kWp (${p.model})</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 no-print">
-            <button id="btn-monitor-runstop-alarm" type="button" title="클릭 시 Fault Log로 이동 (${state.filterDate} 기준 · ${threshold}회 이상 이상알림)" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border ${runWarn || stopWarn ? 'border-rose-300 ring-2 ring-rose-200' : 'border-blue-200'} hover:bg-slate-50 transition tabular-nums">
+            <button id="btn-monitor-runstop-alarm" type="button" title="클릭 시 Fault Log로 이동 (${state.filterDate} 기준 · 일출 후 RUN 0회, 일몰 후 STOP 0회, RUN/STOP ${threshold}회 이상, FAULT 1건 이상이면 이상알림)" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border ${runWarn || stopWarn || faultWarn ? 'border-rose-300 ring-2 ring-rose-200' : 'border-blue-200'} hover:bg-slate-50 transition tabular-nums">
               <span class="text-xs font-bold ${runWarn ? 'text-rose-600 animate-pulse' : 'text-blue-600'}">RUN ${runWarn ? `이상알림(${runCnt})` : `정상(${runCnt})`}</span>
               <span class="text-slate-300">|</span>
               <span class="text-xs font-bold ${stopWarn ? 'text-rose-600 animate-pulse' : 'text-blue-600'}">STOP ${stopWarn ? `이상알림(${stopCnt})` : `정상(${stopCnt})`}</span>
+              <span class="text-slate-300">|</span>
+              <span class="text-xs font-bold ${faultWarn ? 'text-rose-600 animate-pulse' : 'text-blue-600'}">FAULT ${faultWarn ? `이상(${faultCnt})` : `정상(${faultCnt})`}</span>
             </button>
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 tabular-nums">
               <i data-lucide="calendar" class="w-3.5 h-3.5 text-blue-600"></i>${state.filterDate}
@@ -833,7 +956,7 @@ service cloud.firestore {
       `;
 
       document.getElementById('btn-monitor-runstop-alarm')?.addEventListener('click', () => { state.currentView = 'alarm'; renderCurrentView(); });
-      document.getElementById('btn-refresh-sim')?.addEventListener('click', () => showToast(`${state.filterDate} 기준 화면을 갱신했습니다.`, 'success'));
+      document.getElementById('btn-refresh-sim')?.addEventListener('click', refreshAll);
       document.getElementById('sim-output-slider')?.addEventListener('input', (e) => {
         p.currentOutputKw = parseFloat(e.target.value) || 0;
         document.getElementById('sim-output-val').textContent = `${p.currentOutputKw.toFixed(1)}kW`;
@@ -1533,7 +1656,7 @@ service cloud.firestore {
         </div>
       `;
       container.querySelectorAll('[data-edit-user]').forEach(btn => btn.addEventListener('click', () => { state.editingUserNo = Number(btn.dataset.editUser); renderUserView(container); }));
-      container.querySelectorAll('[data-del-user]').forEach(btn => btn.addEventListener('click', () => { const no = Number(btn.dataset.delUser); state.users = state.users.filter(u => u.no !== no); if (state.editingUserNo === no) state.editingUserNo = null; renderUserView(container); }));
+      container.querySelectorAll('[data-del-user]').forEach(btn => btn.addEventListener('click', () => { const no = Number(btn.dataset.delUser); state.users = state.users.filter(u => u.no !== no); if (state.editingUserNo === no) state.editingUserNo = null; saveSettingsWithFeedback(); renderUserView(container); }));
       document.getElementById('btn-user-clear')?.addEventListener('click', () => { state.editingUserNo = null; renderUserView(container); });
       document.getElementById('btn-user-save')?.addEventListener('click', () => {
         const id = document.getElementById('usr-id').value.trim();
@@ -1553,6 +1676,7 @@ service cloud.firestore {
         }
         state.editingUserNo = null;
         showToast('사용자 정보가 반영되었습니다.', 'success');
+        saveSettingsWithFeedback();
         renderUserView(container);
       });
     }
@@ -1569,9 +1693,9 @@ service cloud.firestore {
           <div class="divide-y divide-slate-200">${state.smsAlarmItems.map((item, idx) => `<div class="px-4 py-2 flex items-center justify-between gap-3 ${idx % 2 === 1 ? 'bg-slate-50/70' : 'bg-white'}"><span class="text-xs font-semibold text-emerald-800">${item.label}</span><select data-sms-idx="${idx}" class="text-xs font-semibold border border-slate-300 rounded-lg px-2 py-1 bg-white shrink-0"><option value="1" ${item.enabled ? 'selected' : ''}>사용</option><option value="0" ${!item.enabled ? 'selected' : ''}>사용안함</option></select></div>`).join('')}</div>
         </div>
       `;
-      const applySave = () => { container.querySelectorAll('[data-sms-idx]').forEach(sel => { state.smsAlarmItems[Number(sel.dataset.smsIdx)].enabled = sel.value === '1'; }); showToast('SMS 알람 선택 설정이 저장되었습니다.', 'success'); renderSmsSetView(container); };
-      document.getElementById('btn-sms-all-on')?.addEventListener('click', () => { state.smsAlarmItems.forEach(i => { i.enabled = true; }); renderSmsSetView(container); });
-      document.getElementById('btn-sms-all-off')?.addEventListener('click', () => { state.smsAlarmItems.forEach(i => { i.enabled = false; }); renderSmsSetView(container); });
+      const applySave = () => { container.querySelectorAll('[data-sms-idx]').forEach(sel => { state.smsAlarmItems[Number(sel.dataset.smsIdx)].enabled = sel.value === '1'; }); saveSettingsWithFeedback(); showToast('SMS 알람 선택 설정이 저장되었습니다.', 'success'); renderSmsSetView(container); };
+      document.getElementById('btn-sms-all-on')?.addEventListener('click', () => { state.smsAlarmItems.forEach(i => { i.enabled = true; }); saveSettingsWithFeedback(); renderSmsSetView(container); });
+      document.getElementById('btn-sms-all-off')?.addEventListener('click', () => { state.smsAlarmItems.forEach(i => { i.enabled = false; }); saveSettingsWithFeedback(); renderSmsSetView(container); });
       document.getElementById('btn-save-sms')?.addEventListener('click', applySave);
     }
 
@@ -1722,6 +1846,7 @@ service cloud.firestore {
         state.mode = 'firebase';
         state.user = { uid: 'pin-admin', name: '전체 관리자', email: '', role: 'admin', plantIds: [] };
         applyPlantSnapshot(snap);
+        try { await loadSettingsFromFirestore(); } catch (e) { console.warn('설정 불러오기 실패', e); }
         await subscribeSelectedPlant();
         document.getElementById('login-screen')?.classList.add('hidden');
         if (failed) showToast(`연결 완료 · 동기화 실패 ${failed}건 (다음 로그인 때 재시도)`, 'warning');
@@ -1824,6 +1949,7 @@ service cloud.firestore {
           document.getElementById('chk-save-pin').checked = true;
         }
       } catch (_) {}
+      loadLocalSettings();
       renderCurrentView();
     });
   </script>
