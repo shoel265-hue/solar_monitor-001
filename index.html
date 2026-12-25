@@ -505,6 +505,7 @@ service cloud.firestore {
       selectedPlantId: 'yycheonsa',
       currentView: 'monitor',
       filterDate: KST_TODAY,
+      monitorDate: KST_TODAY,
       filterStartDate: KST_TODAY,
       filterEndDate: KST_TODAY,
       filterMonth: '2026-12',
@@ -650,9 +651,13 @@ service cloud.firestore {
         jbReport: zeroDeep(p.jbReport || [])
       };
     }
-    function getActivePlant() {
+    // 태양광 발전 현황(monitor)은 monitorDate, 나머지 화면은 filterDate
+    function viewDateOf() {
+      return state.currentView === 'monitor' ? state.monitorDate : state.filterDate;
+    }
+    function getActivePlant(date = viewDateOf()) {
       const p = state.plants[state.selectedPlantId] || state.plants.yycheonsa;
-      return hasDailyData(state.filterDate) ? p : zeroedDayPlant(p);
+      return hasDailyData(date) ? p : zeroedDayPlant(p);
     }
     function destroyChart() { if (state.chartInstance) { state.chartInstance.destroy(); state.chartInstance = null; } }
     function renderIcons() { if (window.lucide && typeof window.lucide.createIcons === 'function') window.lucide.createIcons(); }
@@ -692,16 +697,16 @@ service cloud.firestore {
     }
 
     function syncChrome() {
-      const p = getActivePlant();
+      const p = getActivePlant(viewDateOf());
       document.getElementById('header-plant-title').textContent = `${p.region} / ${p.name} ${p.capacityKwp}kWp`;
-      document.getElementById('header-date-subtitle').textContent = `기준일자: ${state.filterDate} · 인버터: ${p.model}`;
-      document.getElementById('header-date-pill').textContent = state.filterDate;
+      document.getElementById('header-date-subtitle').textContent = `기준일자: ${viewDateOf()} · 인버터: ${p.model}`;
+      document.getElementById('header-date-pill').textContent = viewDateOf();
       document.getElementById('nav-inv-label').textContent = `인버터 ${p.capacityKwp}kWp`;
       document.getElementById('sidebar-user-role').textContent = `권한 : ${state.user.role === 'admin' ? '전체 관리자' : '운영자'}`;
       document.getElementById('sidebar-user-name').textContent = state.user.name;
 
       const modeBadge = document.getElementById('sidebar-mode-badge');
-      modeBadge.textContent = state.mode === 'firebase' ? `Firestore 연동 · ${state.filterDate}` : `${state.filterDate} 기준 데이터`;
+      modeBadge.textContent = state.mode === 'firebase' ? `Firestore 연동 · ${viewDateOf()}` : `${viewDateOf()} 기준 데이터`;
       modeBadge.className = state.mode === 'firebase' ? 'text-[11px] font-semibold text-emerald-600' : 'text-[11px] font-medium text-blue-600';
 
       const commBadge = document.getElementById('comm-status-badge');
@@ -855,19 +860,19 @@ service cloud.firestore {
     }
 
     function renderMonitorView(container) {
-      const p = getActivePlant();
+      const p = getActivePlant(state.monitorDate);
       const outPct = p.capacityKwp > 0 ? ((p.currentOutputKw / p.capacityKwp) * 100).toFixed(1) : '0.0';
-      const todayLogs = (p.faultLogs || []).filter(f => f.start.slice(0, 10) === state.filterDate);
+      const todayLogs = (p.faultLogs || []).filter(f => f.start.slice(0, 10) === state.monitorDate);
       const runCnt = todayLogs.filter(f => f.status === 'RUN').length;
       const stopCnt = todayLogs.filter(f => f.status === 'STOP').length;
       const threshold = Math.max(2, Number(state.runAnomalyThreshold) || 2);
       // 실제 RUN/STOP 기록이 있는 날만 판정합니다 (데이터가 없는 날은 0을 정상으로 표시)
       const hasRunStopLogs = todayLogs.some(f => f.content === 'RUN/STOP');
-      const isToday = state.filterDate === KST_TODAY;
-      const isPastDate = state.filterDate < KST_TODAY;
+      const isToday = state.monitorDate === KST_TODAY;
+      const isPastDate = state.monitorDate < KST_TODAY;
       // 오늘은 매일 데이터를 받은 것처럼 판정합니다. 지난 날은 기록이 있는 날만 판정합니다.
       const evalDay = isToday || hasRunStopLogs;
-      const sun = sunTimes(state.filterDate);
+      const sun = sunTimes(state.monitorDate);
       const nowMs = Date.now();
       const GRACE_MS = 60 * 60 * 1000; // 일출·일몰 1시간 후부터 판정
       const runTimeReached = isPastDate || (isToday && nowMs >= sun.rise + GRACE_MS);
@@ -882,10 +887,10 @@ service cloud.firestore {
         <div class="flex flex-wrap items-center justify-between gap-2">
           <div>
             <h2 class="text-lg font-bold text-slate-800">태양광 발전 현황</h2>
-            <p class="text-xs text-slate-500">조회일자: <strong class="text-slate-700">${state.filterDate}</strong> · ${p.region} ${p.name} ${p.capacityKwp}kWp (${p.model})</p>
+            <p class="text-xs text-slate-500">조회일자: <strong class="text-slate-700">${state.monitorDate}</strong> · ${p.region} ${p.name} ${p.capacityKwp}kWp (${p.model})</p>
           </div>
           <div class="flex flex-wrap items-center gap-2 no-print">
-            <button id="btn-monitor-runstop-alarm" type="button" title="클릭 시 Fault Log로 이동 (${state.filterDate} 기준 · 일출 후 RUN 0회, 일몰 후 STOP 0회, RUN/STOP ${threshold}회 이상, FAULT 1건 이상이면 이상알림)" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border ${runWarn || stopWarn || faultWarn ? 'border-rose-300 ring-2 ring-rose-200' : 'border-blue-200'} hover:bg-slate-50 transition tabular-nums">
+            <button id="btn-monitor-runstop-alarm" type="button" title="클릭 시 Fault Log로 이동 (${state.monitorDate} 기준 · 일출 후 RUN 0회, 일몰 후 STOP 0회, RUN/STOP ${threshold}회 이상, FAULT 1건 이상이면 이상알림)" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border ${runWarn || stopWarn || faultWarn ? 'border-rose-300 ring-2 ring-rose-200' : 'border-blue-200'} hover:bg-slate-50 transition tabular-nums">
               <span class="text-xs font-bold ${runWarn ? 'text-rose-600 animate-pulse' : 'text-blue-600'}">RUN ${runWarn ? `이상알림(${runCnt})` : `정상(${runCnt})`}</span>
               <span class="text-slate-300">|</span>
               <span class="text-xs font-bold ${stopWarn ? 'text-rose-600 animate-pulse' : 'text-blue-600'}">STOP ${stopWarn ? `이상알림(${stopCnt})` : `정상(${stopCnt})`}</span>
@@ -893,7 +898,7 @@ service cloud.firestore {
               <span class="text-xs font-bold ${faultWarn ? 'text-rose-600 animate-pulse' : 'text-blue-600'}">FAULT ${faultWarn ? `이상(${faultCnt})` : `정상(${faultCnt})`}</span>
             </button>
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 text-slate-700 tabular-nums">
-              <i data-lucide="calendar" class="w-3.5 h-3.5 text-blue-600"></i>${state.filterDate}
+              <i data-lucide="calendar" class="w-3.5 h-3.5 text-blue-600"></i><input id="inp-date-monitor" type="date" value="${state.monitorDate}" class="bg-transparent outline-none tabular-nums text-xs font-semibold text-slate-700" />
             </span>
             <button id="btn-refresh-sim" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-white border border-slate-200 hover:bg-slate-50 rounded-lg text-slate-700">
               <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i><span>새로고침</span>
@@ -905,7 +910,7 @@ service cloud.firestore {
           <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
             <div class="flex items-center justify-between mb-3">
               <h3 class="text-sm font-bold text-slate-800">현재출력 게이지</h3>
-              <span class="text-xs font-medium text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">기준 ${state.filterDate}</span>
+              <span class="text-xs font-medium text-blue-600 bg-blue-50 px-2 py-0.5 rounded-full">기준 ${state.monitorDate}</span>
             </div>
             ${buildSemicircleGaugeSVG(p.currentOutputKw, p.gaugeOutputMaxKw, 'kW', `${outPct} %`, '#2563eb')}
           </div>
@@ -921,7 +926,7 @@ service cloud.firestore {
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
           <div class="flex items-center justify-between mb-4">
             <h3 class="text-sm font-bold text-slate-800">태양광발전 시스템 주요 지표 (8개 항목)</h3>
-            <span class="text-xs text-slate-500 font-medium">일자: ${state.filterDate}</span>
+            <span class="text-xs text-slate-500 font-medium">일자: ${state.monitorDate}</span>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 tabular-nums">
             ${revenueKpiCard(p)}
@@ -957,6 +962,7 @@ service cloud.firestore {
 
       document.getElementById('btn-monitor-runstop-alarm')?.addEventListener('click', () => { state.currentView = 'alarm'; renderCurrentView(); });
       document.getElementById('btn-refresh-sim')?.addEventListener('click', refreshAll);
+      document.getElementById('inp-date-monitor')?.addEventListener('change', (e) => { state.monitorDate = e.target.value; renderCurrentView(); });
       document.getElementById('sim-output-slider')?.addEventListener('input', (e) => {
         p.currentOutputKw = parseFloat(e.target.value) || 0;
         document.getElementById('sim-output-val').textContent = `${p.currentOutputKw.toFixed(1)}kW`;
