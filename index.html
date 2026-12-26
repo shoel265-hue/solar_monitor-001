@@ -867,11 +867,12 @@ service cloud.firestore {
       const stopCnt = todayLogs.filter(f => f.status === 'STOP').length;
       const threshold = Math.max(2, Number(state.runAnomalyThreshold) || 2);
       // 실제 RUN/STOP 기록이 있는 날만 판정합니다 (데이터가 없는 날은 0을 정상으로 표시)
-      const hasRunStopLogs = todayLogs.some(f => f.content === 'RUN/STOP');
       const isToday = state.monitorDate === KST_TODAY;
       const isPastDate = state.monitorDate < KST_TODAY;
       // 오늘은 매일 데이터를 받은 것처럼 판정합니다. 지난 날은 기록이 있는 날만 판정합니다.
-      const evalDay = isToday || hasRunStopLogs;
+      // 오늘과 지난 날은 모두 데이터가 있어야 하는 날로 판정 (데이터 없음 = 0 = 이상). 미래 날짜만 제외
+      const isFuture = state.monitorDate > KST_TODAY;
+      const evalDay = !isFuture;
       const sun = sunTimes(state.monitorDate);
       const nowMs = Date.now();
       const GRACE_MS = 60 * 60 * 1000; // 일출·일몰 1시간 후부터 판정
